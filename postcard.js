@@ -190,15 +190,23 @@ export function initPostcard(lab){
     button.onclick=()=>press(button.dataset.key)
   })
   get('.post-device').onkeydown=e=>{
+    if(e.altKey||e.ctrlKey||e.metaKey)return
     const key={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',Escape:'back'}[e.key]
     if(!key)return
     e.preventDefault()
     press(key)
   }
-  input.oninput=()=>{
-    const clean=input.value.replace(/[^ -~]/g,'')
-    const filtered=clean!==input.value
-    if(filtered)input.value=clean
+  input.oninput=e=>{
+    if(e?.isComposing)return
+    const raw=input.value
+    const start=input.selectionStart??raw.length
+    const clean=raw.replace(/[^ -~]/g,'').slice(0,20)
+    const filtered=clean!==raw
+    if(filtered){
+      const nextPos=Math.min(clean.length,raw.slice(0,start).replace(/[^ -~]/g,'').length)
+      input.value=clean
+      input.setSelectionRange(nextPos,nextPos)
+    }
     edit()
     if(filtered)info.textContent='ASCII only'
   }
@@ -206,10 +214,15 @@ export function initPostcard(lab){
     if(e.key==='Enter'&&!e.isComposing)send()
   }
   save.onclick=()=>{
-    const link=document.createElement('a')
-    link.href=card.toDataURL('image/png')
-    link.download='flipx-postcard.png'
-    link.click()
+    try{
+      const link=document.createElement('a')
+      link.href=card.toDataURL('image/png')
+      link.download='flipx-postcard.png'
+      link.click()
+    }catch(err){
+      console.warn('Could not export postcard PNG:',err?.name||err)
+      info.textContent='PNG export failed'
+    }
   }
   get('.post-edit').onclick=()=>press('back')
   get('.post-case').onclick=()=>window.openProject('flipx')
@@ -220,7 +233,7 @@ export function initPostcard(lab){
   }
   get('.post-reset').onclick=reset
   reset()
-  document.fonts.ready.then(()=>{if(lab.dataset.state==='edit')refresh()})
+  document.fonts.ready.then(refresh)
   window.addEventListener('motionchange',()=>{
     if(still()&&lab.dataset.state==='sending')finish()
   })

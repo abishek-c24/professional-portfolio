@@ -5,7 +5,7 @@ await build({entryPoints:['scene.js'], bundle:true, minify:true, outfile:'motion
 await build({entryPoints:['chip.js'],bundle:true,minify:true,format:'esm',outfile:'chip.min.js'})
 const font='node_modules/@fontsource-variable/bricolage-grotesque/'
 const files=[
- 'index.html','_headers','main.css','dashboard.css','pipeline.css','bench.css','work.css','archive-index.css','search.css','motion.js','chip.min.js',
+ 'index.html','_headers','robots.txt','main.css','dashboard.css','pipeline.css','bench.css','work.css','archive-index.css','search.css','motion.js','chip.min.js',
  'inter.woff2','INTER-LICENSE.txt','THREE-LICENSE.txt',
  ...['portrait.webp','headphones.svg','wave.svg','headset.svg','ace.svg','projects/flipx.jpg','projects/gloves.jpg','projects/buck.png','projects/meter.jpg','career-0.svg','career-1.svg','career-2.svg','career-3.svg',
  'bricolage.woff2','bricolage-license.txt','caveat-latin-500-normal.woff2','caveat-license.txt','jetbrains-mono-latin-wght-normal.woff2',

@@ -99,12 +99,13 @@ export function initDashboard(){
   function inspect(el,text){
     el.onpointermove=e=>{if(e.pointerType!=='touch')showTip(el,text,e)}
     el.onfocus=()=>{if(el.matches(':focus-visible'))showTip(el,text)}
-    el.onpointerleave=el.onblur=hideTip
+    el.onpointerleave=el.onpointercancel=el.onblur=hideTip
   }
   for(const el of all('[data-tip]')){
     el.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')showTip(el,el.dataset.tip)})
     el.addEventListener('focus',()=>{if(el.matches(':focus-visible'))showTip(el,el.dataset.tip)})
     el.addEventListener('pointerleave',hideTip)
+    el.addEventListener('pointercancel',hideTip)
     el.addEventListener('blur',hideTip)
   }
   main.onscroll=rail.onscroll=hideTip
@@ -241,14 +242,14 @@ export function initDashboard(){
       hideTip()
       if(opener){e.preventDefault();e.stopPropagation();closePanel()}
     }
-    if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){
+    if((e.metaKey||e.ctrlKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='k'){
       e.preventDefault()
       e.stopPropagation()
       menu('Search',app.querySelector('[data-menu=Search]'))
     }
     if(!detail.contains(e.target))return
     const options=[...detail.querySelectorAll('button:not(.dp-close),a')]
-    if(e.target.matches('input')&&e.key==='Enter'){e.preventDefault();options[0]?.click()}
+    if(e.target.matches('input')&&e.key==='Enter'&&!e.isComposing){e.preventDefault();options[0]?.click()}
     if(!['ArrowUp','ArrowDown'].includes(e.key)||!options.length)return
     e.preventDefault()
     const i=options.indexOf(e.target)
@@ -331,16 +332,21 @@ export function initDashboard(){
   })
   get('.dp-footer button').onclick=()=>window.openProject('dopayment')
   get('.dp-menu').onclick=e=>menu('Navigation',e.currentTarget)
+  let resyncPending=false
   function moveApp(big){
     finishTheme()
     closePanel(false)
-    const fraction=main.scrollTop/Math.max(1,panRange)
+    const fraction=panRange>0?main.scrollTop/panRange:0
     ;(big?dialog:frame).append(app)
     expand.setAttribute('aria-label',big?'Close expanded dashboard':'Expand dashboard')
     expand.querySelector('span').textContent=big?'Close':'Expand'
     if(big)dialog.showModal()
     measure()
     main.scrollTop=panRange*fraction
+    if(!big&&resyncPending){
+      resyncPending=false
+      sync()
+    }
     expand.focus({preventScroll:true})
   }
   expand.onclick=()=>{
@@ -352,7 +358,7 @@ export function initDashboard(){
   }
   dialog.onclose=()=>moveApp(false)
   dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
-  frame.onpointerdown=e=>{touch=e.pointerType==='touch'&&e.isPrimary?e:null}
+  frame.onpointerdown=e=>{touch=e.pointerType==='touch'&&e.isPrimary&&!e.target.closest('button')?e:null}
   frame.onpointercancel=()=>{touch=null}
   frame.onpointerup=e=>{
     if(e.pointerId!==touch?.pointerId)return
@@ -361,6 +367,10 @@ export function initDashboard(){
     if(Math.abs(dx)>45&&Math.abs(dx)>2*Math.abs(dy))choose(Math.min(4,Math.max(0,current-Math.sign(dx))))
   }
   function sync(){
+    if(dialog.open){
+      resyncPending=true
+      return
+    }
     detach?.()
     finishTheme()
     root.classList.remove('dp-pinned')

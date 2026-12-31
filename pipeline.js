@@ -207,7 +207,7 @@ export function initPipeline(root,state,showcase=false){
   }
   sample.onpointerdown=e=>{
     if(!e.isPrimary||e.button!==0)return
-    sample.setPointerCapture(e.pointerId)
+    try{sample.setPointerCapture(e.pointerId)}catch{/* synthetic pointer */}
     startSample()
   }
   sample.onpointerup=sample.onlostpointercapture=sample.onpointercancel=sample.onblur=cancelSample
@@ -223,7 +223,7 @@ export function initPipeline(root,state,showcase=false){
       cancelSample()
     }
   }
-  sample.onclick=e=>{if(e.detail===0)sampleResult(true)}
+  sample.onclick=e=>{if(e.detail===0&&current===2)sampleResult(true)}
 
   function calibrate(enabled){
     calibration.textContent=enabled?'Calibration on':'Calibration off'
@@ -238,6 +238,7 @@ export function initPipeline(root,state,showcase=false){
     if(sampled){
       sampled=false
       root.classList.remove('pg-captured')
+      sample.textContent='Hold to sample'
       if(current===2)sampleResult(false)
     }
     state.step=index
@@ -246,7 +247,7 @@ export function initPipeline(root,state,showcase=false){
     for(let i=0;i<fingers.length;i++)root.style.setProperty('--f'+i,fingers[i])
     for(let i=0;i<meter.children.length;i++){
       const flex=1-fingers[i%5]
-      meter.children[i].style.setProperty('--h',Math.round(25+flex*85+12*Math.sin(2*i))+'%')
+      meter.children[i].style.setProperty('--h',Math.max(0,Math.min(100,Math.round(25+flex*85+12*Math.sin(2*i))))+'%')
     }
     choices.forEach((el,i)=>el.setAttribute('aria-pressed',i===index))
     $('.pg-voice output').textContent=phrase
@@ -299,7 +300,9 @@ export function initPipeline(root,state,showcase=false){
   buttons.forEach((button,i)=>button.onclick=()=>select(i))
   function arrowKeys(group,items){
     group.onkeydown=e=>{
+      if(e.altKey||e.ctrlKey||e.metaKey)return
       const i=items.indexOf(e.target), n=items.length
+      if(i<0||!n)return
       const target=items[{ArrowLeft:(i+n-1)%n,ArrowRight:(i+1)%n,Home:0,End:n-1}[e.key]]
       if(!target)return
       e.preventDefault()

@@ -9,35 +9,88 @@ function jsonResponse(body, status = 200, extraHeaders = {}) {
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'no-referrer',
       ...extraHeaders,
     },
   })
 }
 
+function redirectResponse() {
+  return new Response(null, {
+    status: 303,
+    headers: {
+      Location: '/#contact',
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'no-referrer',
+    },
+  })
+}
+
 function isSameOrigin(request) {
-  const origin = request.headers.get('origin')
-  if (!origin) return true
+  let expected
   try {
-    return origin === new URL(request.url).origin
+    expected = new URL(request.url).origin
   } catch {
     return false
   }
+  const origin = request.headers.get('origin')
+  if (origin) return origin === expected
+  const referer = request.headers.get('referer')
+  if (referer) {
+    try {
+      return new URL(referer).origin === expected
+    } catch {
+      return false
+    }
+  }
+  return true
+}
+
+async function readBoundedBytes(request, limit) {
+  const declared = Number(request.headers.get('content-length') || 0)
+  if (Number.isFinite(declared) && declared > limit) {
+    return { error: 'payload_too_large', status: 413 }
+  }
+  if (!request.body) return { bytes: new Uint8Array(0) }
+  const reader = request.body.getReader()
+  const chunks = []
+  let total = 0
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      total += value.byteLength
+      if (total > limit) {
+        await reader.cancel().catch(() => {})
+        return { error: 'payload_too_large', status: 413 }
+      }
+      chunks.push(value)
+    }
+  } catch {
+    return { error: 'invalid_body', status: 400 }
+  }
+  const bytes = new Uint8Array(total)
+  let offset = 0
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+  return { bytes }
 }
 
 async function readSubmission(request) {
-  const declared = Number(request.headers.get('content-length') || 0)
-  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
-    return { error: 'payload_too_large', status: 413 }
-  }
-  const contentType = (request.headers.get('content-type') || '').toLowerCase()
-  const isForm = contentType.includes('application/x-www-form-urlencoded') || contentType.includes('multipart/form-data')
+  const read = await readBoundedBytes(request, MAX_BODY_BYTES)
+  if (read.error) return read
+  const contentType = request.headers.get('content-type') || ''
+  const lower = contentType.toLowerCase()
+  const isForm = lower.includes('application/x-www-form-urlencoded') || lower.includes('multipart/form-data')
 
   if (isForm) {
-    const raw = await request.clone().arrayBuffer()
-    if (raw.byteLength > MAX_BODY_BYTES) return { error: 'payload_too_large', status: 413 }
     let formData
     try {
-      formData = await request.formData()
+      formData = await new Response(read.bytes, { headers: { 'Content-Type': contentType } }).formData()
     } catch {
       return { error: 'invalid_form', status: 400 }
     }
@@ -53,13 +106,9 @@ async function readSubmission(request) {
     }
   }
 
-  const text = await request.text()
-  if (new TextEncoder().encode(text).byteLength > MAX_BODY_BYTES) {
-    return { error: 'payload_too_large', status: 413 }
-  }
   let parsed
   try {
-    parsed = JSON.parse(text)
+    parsed = JSON.parse(new TextDecoder().decode(read.bytes))
   } catch {
     return { error: 'invalid_json', status: 400 }
   }
@@ -95,16 +144,15 @@ export async function onRequestPost({ request, env }) {
 
   const { isForm, fields } = parsed
   if (fields._honey.trim()) {
-    if (isForm) {
-      return new Response(null, { status: 303, headers: { Location: '/#contact', 'Cache-Control': 'no-store' } })
-    }
+    if (isForm) return redirectResponse()
     return jsonResponse({ ok: true, message: 'Submission successful' })
   }
 
-  const name = fields.name.trim()
-  const email = fields.email.trim()
+  const stripBreaks = value => value.replace(/[\r\n]+/g, ' ').trim()
+  const name = stripBreaks(fields.name)
+  const email = stripBreaks(fields.email)
   const message = fields.message.trim()
-  const _subject = (fields._subject.trim() || DEFAULT_SUBJECT).slice(0, 200)
+  const _subject = (stripBreaks(fields._subject) || DEFAULT_SUBJECT).slice(0, 200)
 
   if (!name || name.length > 100) {
     return jsonResponse({ error: 'invalid_name' }, 400)
@@ -142,14 +190,14 @@ export async function onRequestPost({ request, env }) {
       result.ok === false ||
       Boolean(result.error)
     ) {
+      console.warn('Formbase upstream rejected submission:', upstream.status)
       return jsonResponse({ error: 'upstream_error' }, 502)
     }
 
-    if (isForm) {
-      return new Response(null, { status: 303, headers: { Location: '/#contact', 'Cache-Control': 'no-store' } })
-    }
+    if (isForm) return redirectResponse()
     return jsonResponse({ ok: true, message: 'Submission successful' })
-  } catch {
+  } catch (err) {
+    console.warn('Formbase upstream request failed:', err?.name || 'Error')
     return jsonResponse({ error: 'upstream_error' }, 502)
   } finally {
     clearTimeout(timeout)

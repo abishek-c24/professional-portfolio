@@ -55,7 +55,7 @@ export function quickFind(){
   const sections={about:'About',process:'Process · Gesture Gloves','dopayment-demo':'DoPayment dashboard',experience:'Experience',education:'Education',leadership:'Leadership',achievements:'Achievements',workshops:'Workshops',work:'Projects',archive:'GitHub archive',skills:'Technical skills',lab:'FlipX Postcard',contact:'Contact'}
   const entries=[...Object.entries(sections).map(([id,title])=>[title,'Section',id,()=>{
     location.hash=id
-    document.getElementById(id).scrollIntoView()
+    document.getElementById(id)?.scrollIntoView()
   }]),
     ...projects.map(p=>[p.title,p.field,'project',()=>window.openProject(p.id)])]
   let scope=0,active,returnTo,closing=false,transition
@@ -101,6 +101,7 @@ export function quickFind(){
   dialog.onpointermove=e=>{
     if(still()||e.pointerType!=='mouse')return
     const box=dialog.getBoundingClientRect()
+    if(!box.width)return
     const offset=(e.clientX-box.left)/box.width-.5
     perch.style.setProperty('--lean',Math.max(-1,Math.min(1,offset*2))*7+'deg')
   }
@@ -155,6 +156,12 @@ export function quickFind(){
   input.oninput=filter
   scopes.forEach((button,i)=>button.onclick=()=>{scope=i;filter();input.focus()})
   dialog.querySelector('header button').onclick=()=>close()
+  dialog.onclose=()=>{
+    closing=false
+    resetPerch()
+    transition?.cancel()
+    transition=null
+  }
   dialog.oncancel=e=>{e.preventDefault();close()}
   dialog.onclick=e=>{
     if(e.target!==dialog)return
@@ -172,6 +179,10 @@ export function quickFind(){
       active.previousElementSibling||list.lastElementChild,true)
   }
   document.addEventListener('keydown',e=>{
-    if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();open()}
+    if((e.metaKey||e.ctrlKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='k'){
+      if(document.querySelector('dialog[open]'))return
+      e.preventDefault()
+      open()
+    }
   })
 }

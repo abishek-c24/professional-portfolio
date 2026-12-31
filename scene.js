@@ -287,13 +287,18 @@ function contact(){
     const openAbove=below<h&&above>below
     const preferred=r.right>window.innerWidth*.5?r.right-w:r.left
     const left=Math.min(Math.max(pad,preferred),window.innerWidth-w-pad)
-    const top=openAbove?Math.max(pad,r.top-h-gap):Math.min(window.innerHeight-h-pad,r.bottom+gap)
+    const maxHeight=Math.max(120,openAbove?above:below)
+    menu.style.maxHeight=maxHeight+'px'
+    const shown=Math.min(h,maxHeight)
+    const top=openAbove?Math.max(pad,r.top-shown-gap):Math.min(window.innerHeight-shown-pad,r.bottom+gap)
     menu.style.left=left+'px'
     menu.style.top=top+'px'
     menu.classList.toggle('above',openAbove)
   }
   const closeMenu=(restoreFocus=false)=>{
     if(menu.hidden)return
+    clearTimeout(typeTimer)
+    typeBuf=''
     menuAnim?.cancel()
     menu.hidden=true
     trigger.setAttribute('aria-expanded','false')
@@ -334,11 +339,12 @@ function contact(){
     if(li)selectZone(optionNodes.indexOf(li))
   })
   menu.addEventListener('keydown',e=>{
+    if(e.altKey||e.ctrlKey||e.metaKey)return
     const cur=optionNodes.indexOf(document.activeElement)
     if(e.key==='Escape'){e.preventDefault();closeMenu(true)}
-    else if(e.key==='Tab'){closeMenu(false)}
+    else if(e.key==='Tab'){closeMenu(true)}
     else if(e.key==='ArrowDown'){e.preventDefault();optionNodes[(cur+1)%optionNodes.length].focus()}
-    else if(e.key==='ArrowUp'){e.preventDefault();optionNodes[(cur-1+optionNodes.length)%optionNodes.length].focus()}
+    else if(e.key==='ArrowUp'){e.preventDefault();optionNodes[(cur<=0?optionNodes.length:cur)-1].focus()}
     else if(e.key==='Home'){e.preventDefault();optionNodes[0].focus()}
     else if(e.key==='End'){e.preventDefault();optionNodes[optionNodes.length-1].focus()}
     else if(e.key==='Enter'||e.key===' '){e.preventDefault();if(cur>=0)selectZone(cur)}
@@ -359,7 +365,12 @@ function contact(){
     if(Math.abs(window.scrollY-openScrollY)>120||r.bottom<0||r.top>window.innerHeight)closeMenu(false)
     else positionMenu()
   },{passive:true,capture:true})
-  window.addEventListener('resize',()=>{if(!menu.hidden)positionMenu()},{passive:true})
+  window.addEventListener('resize',()=>{
+    if(menu.hidden)return
+    const r=trigger.parentNode.getBoundingClientRect()
+    if(!r.width||r.bottom<0||r.top>window.innerHeight)closeMenu(false)
+    else positionMenu()
+  },{passive:true})
   window.addEventListener('motionchange',()=>{if(document.documentElement.classList.contains('still'))menuAnim?.finish()})
   let clockTimer
   function syncClock(){

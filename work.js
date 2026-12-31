@@ -149,7 +149,8 @@ function poseHands(root){
   }
   function stop(){
     animation?.stop()
-    if(current!==selected)render(selected)
+    pulses.forEach(path=>path.getAnimations().forEach(a=>a.cancel()))
+    if(selected&&current!==selected)render(selected)
   }
   function change(i,transition){
     animation?.stop()
@@ -329,26 +330,33 @@ function attachDemo(root,p,state){
     zoom.setAttribute('aria-pressed',on)
     zoom.textContent=on?'Inspect −':'Inspect +'
     display.classList.toggle('magnified',on)
+    zoomOrigin[0]=50
+    zoomOrigin[1]=50
     root.querySelector('img').style.transformOrigin='50% 50%'
   }
+  const zoomOrigin=[50,50]
   if(zoom){
     zoom.onclick=()=>inspect(!display.classList.contains('magnified'))
     const img=root.querySelector('img')
     const frame=img.parentElement
-    const pan=(x,y)=>img.style.transformOrigin=x+'% '+y+'%'
+    const bound=n=>Math.min(100,Math.max(0,n))
+    const pan=(x,y)=>{
+      zoomOrigin[0]=bound(x)
+      zoomOrigin[1]=bound(y)
+      img.style.transformOrigin=zoomOrigin[0]+'% '+zoomOrigin[1]+'%'
+    }
     frame.onpointerdown=frame.onpointermove=e=>{
       if(!display.classList.contains('magnified')||(e.pointerType==='touch'&&e.type==='pointermove'))return
       const r=frame.getBoundingClientRect()
+      if(!r.width||!r.height)return
       pan(100*(e.clientX-r.left)/r.width,100*(e.clientY-r.top)/r.height)
     }
     zoom.onkeydown=e=>{
-      if(!display.classList.contains('magnified'))return
+      if(!display.classList.contains('magnified')||e.altKey||e.ctrlKey||e.metaKey)return
       const delta={ArrowLeft:[-10,0],ArrowRight:[10,0],ArrowDown:[0,10],ArrowUp:[0,-10]}[e.key]
       if(!delta)return
       e.preventDefault()
-      const [x,y]=img.style.transformOrigin.split(' ').map(parseFloat)
-      const bound=n=>Math.min(100,Math.max(0,n))
-      pan(bound(x+delta[0]),bound(y+delta[1]))
+      pan(zoomOrigin[0]+delta[0],zoomOrigin[1]+delta[1])
     }
   }
   if(replay)replay.onclick=()=>{
@@ -476,7 +484,13 @@ export function initWork(){
   }
   dialog.oncancel=e=>{e.preventDefault();dismiss()}
   dialog.onclose=()=>{
-    if(!dialog.open&&active)remember()
+    closing=false
+    transition?.cancel()
+    transition=null
+    dialog.classList.remove('wk-closing')
+    if(active)remember()
+    if(dialog.childElementCount)dialog.replaceChildren()
+    opener?.focus({preventScroll:true})
   }
   dialog.onclick=e=>{
     if(e.target!==dialog)return
@@ -487,7 +501,7 @@ export function initWork(){
     if(!still())return
     previews.forEach(demo=>demo.stop())
     active?.stop?.()
-    if(closing)transition.finish()
+    if(closing)transition?.finish()
     for(const root of [section,dialog])root.getAnimations({subtree:true}).forEach(a=>{
       if(a!==transition||!closing)a.cancel()
     })

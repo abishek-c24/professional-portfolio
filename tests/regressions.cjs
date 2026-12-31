@@ -123,7 +123,19 @@ async function run(){
     assert.equal(await form.isVisible(),true,'Form must stay visible after reopening from mid-flight close')
     assert.equal(await dialog.locator('textarea').inputValue(),'')
 
-    // 6. Corrupted localStorage bookmarks must not crash archive init.
+    // 6. Camware zoom keyboard pan must stay numeric (no NaN% transformOrigin).
+    await page.evaluate(()=>window.openProject('camware'))
+    const zoom=page.locator('.case-modal .wk-inspect')
+    await zoom.click()
+    await page.locator('.case-modal .wk-photo img').evaluate(img=>{img.style.transformOrigin='50%'})
+    await zoom.focus()
+    await page.keyboard.press('ArrowRight')
+    const origin=await page.locator('.case-modal .wk-photo img').evaluate(img=>img.style.transformOrigin)
+    assert.equal(origin.includes('NaN'),false,'Camware zoom origin must not contain NaN: '+origin)
+    await page.keyboard.press('Escape')
+    await page.locator('.case-modal[open]').waitFor({state:'detached'})
+
+    // 7. Corrupted localStorage bookmarks must not crash archive init.
     await page.evaluate(()=>localStorage.setItem('portfolio.saved','{corrupt'))
     await page.reload()
     await page.locator('#archive .saved').waitFor()

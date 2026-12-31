@@ -302,6 +302,8 @@ async function check(browser,width,height,reducedMotion){
   await get('.case-modal[open]').waitFor({state:'detached'})
   await click('.zone-trigger')
   await click('#zone-menu [data-zone="Asia/Tokyo"]')
+  assert.equal((await get('.zone-trigger').textContent()).trim(),'Tokyo')
+  assert.match(await get('.zones > div:last-child small').textContent(),/GMT\+9/)
   await jump('contact',90)
   await snap('Contact')
   await jump('contact',-1500)
