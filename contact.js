@@ -83,16 +83,18 @@ export function initContact(){
     const timeout=setTimeout(()=>controller.abort(),15000)
     try{
       const response=await fetch(form.action,{
-        method:'POST',body:JSON.stringify(payload),headers:{'Content-Type':'application/json'},signal:controller.signal
+        method:'POST',body:JSON.stringify(payload),headers:{'Content-Type':'application/json'},redirect:'manual',signal:controller.signal
       })
-      if(response.status===429){
-        offerGmail('Too many requests right now. Please try again shortly or send your draft through Gmail.')
-        return
-      }
-      const isJson=/application\/json/i.test(response.headers.get('content-type')||'')
-      const result=isJson?await response.json():null
-      if(!response.ok||!result||[false,'false'].includes(result.success)||result.ok===false||Boolean(result.error)){
-        throw new Error('Submission unconfirmed')
+      if(response.type!=='opaqueredirect'){
+        if(response.status===429){
+          offerGmail('Too many requests right now. Please try again shortly or send your draft through Gmail.')
+          return
+        }
+        const isJson=/application\/json/i.test(response.headers.get('content-type')||'')
+        const result=isJson?await response.json():null
+        if(!response.ok||!result||[false,'false'].includes(result.success)||result.ok===false||Boolean(result.error)){
+          throw new Error('Submission unconfirmed')
+        }
       }
       form.reset()
       form.hidden=true
