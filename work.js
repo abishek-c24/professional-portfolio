@@ -23,9 +23,9 @@ export const projects = [
   },
   {
     id:'dopayment', title:'DoPayment', field:'Full stack',
-    tools:'React · Node.js · PostgreSQL',
+    tools:'React · Node.js · PostgreSQL · Django (hosted demo)',
     story:'As the sole web developer on a fintech team, I built a 3D website and an ERP shared by trading partners. The design challenge was explaining how one sale affects three different businesses.',
-    result:'I turned a ₹1,000 sale into a scroll-controlled payment walkthrough. This simplified example shows how the total stays balanced as money moves to the manufacturer, distributor and retailer. The percentages are illustrative.',
+    result:'I turned a ₹1,000 sale into a scroll-controlled payment walkthrough. This simplified example shows how the total stays balanced as money moves to the manufacturer, distributor and retailer. The percentages are illustrative. The hosted demo linked from the dashboard section runs the Django and PostgreSQL edition on Railway.',
     demo:'Simulated payment split · 60 / 25 / 15', actions:['₹500','₹1,000','₹2,000'],
     amounts:[500,1000,2000]
   },

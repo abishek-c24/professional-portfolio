@@ -6,10 +6,28 @@ import {
 } from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 
+export function disposeScene(scene,renderer){
+  const geometries=new Set(),materials=new Set(),textures=new Set()
+  scene?.traverse(obj=>{
+    if(obj.geometry)geometries.add(obj.geometry)
+    if(!obj.material)return
+    const list=Array.isArray(obj.material)?obj.material:[obj.material]
+    for(const mat of list){
+      materials.add(mat)
+      for(const val of Object.values(mat))if(val?.isTexture)textures.add(val)
+    }
+  })
+  for(const tex of textures)tex.dispose()
+  for(const mat of materials)mat.dispose()
+  for(const geo of geometries)geo.dispose()
+  renderer?.dispose()
+}
+
 export function aceTexture(){
   const surface=document.createElement('canvas')
   surface.width=surface.height=256
   const c=surface.getContext('2d')
+  if(!c)throw new Error('2D canvas context unavailable')
   c.scale(4,4)
   c.fillStyle='white'
   c.fill(new Path2D('M32 6C26 17 10 22 10 34C10 45 22 49 29 42Q28 50 21 55H43Q36 50 35 42C42 49 54 45 54 34C54 22 38 17 32 6ZM22 39L30 20H34L42 39H37L35.6 35H28.4L27 39ZM30 31H34L32 25Z'),'evenodd')
@@ -143,59 +161,70 @@ export function mountStudio(host){
   const canvas=document.createElement('canvas')
   const context=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power'})
   if(!context)return
-  const renderer=new WebGLRenderer({canvas,context,alpha:true,antialias:true})
-  const scene=new Scene(),camera=new OrthographicCamera(-300,300,300,-300,1,2400)
-  camera.position.z=1200
-  const {root,cups}=buildSet()
-  scene.add(root,new HemisphereLight(0xffffff,0x999999,1.65))
-  for(const [x,y,z,power,color] of [[-4,6,3,2.7,0xffffff],[5,3,2,1.6,0xeeeeee],[1,4,-5,3.4,0xffffff]]){
-    const light=new DirectionalLight(color,power)
-    light.position.set(x,y,z)
-    scene.add(light)
-  }
-  // Trace the far hairline in the same 600-unit space as the portrait.
-  // Depth keeps the near cup in front while the far cushion passes behind it.
-  const head=new Shape()
-  head.moveTo(-95,152)
-  head.bezierCurveTo(-45,201,91,227,133,184)
-  head.bezierCurveTo(221,167,181,80,154,14)
-  head.lineTo(139,-70)
-  head.lineTo(136,-160)
-  head.lineTo(-95,-160)
-  head.closePath()
-  const mask=new Mesh(new ShapeGeometry(head),new MeshBasicMaterial({colorWrite:false,side:DoubleSide}))
-  mask.renderOrder=-1
-  scene.add(mask)
-  host.append(canvas)
-  let lastSize=0,lost=false,lastTurn,lastRise,lastYaw,lastPitch
-  canvas.addEventListener('webglcontextlost',()=>{
-    lost=true
+  let renderer,scene
+  try{
+    renderer=new WebGLRenderer({canvas,context,alpha:true,antialias:true})
+    scene=new Scene()
+    const camera=new OrthographicCamera(-300,300,300,-300,1,2400)
+    camera.position.z=1200
+    const {root,cups}=buildSet()
+    scene.add(root,new HemisphereLight(0xffffff,0x999999,1.65))
+    for(const [x,y,z,power,color] of [[-4,6,3,2.7,0xffffff],[5,3,2,1.6,0xeeeeee],[1,4,-5,3.4,0xffffff]]){
+      const light=new DirectionalLight(color,power)
+      light.position.set(x,y,z)
+      scene.add(light)
+    }
+    // Trace the far hairline in the same 600-unit space as the portrait.
+    // Depth keeps the near cup in front while the far cushion passes behind it.
+    const head=new Shape()
+    head.moveTo(-95,152)
+    head.bezierCurveTo(-45,201,91,227,133,184)
+    head.bezierCurveTo(221,167,181,80,154,14)
+    head.lineTo(139,-70)
+    head.lineTo(136,-160)
+    head.lineTo(-95,-160)
+    head.closePath()
+    const mask=new Mesh(new ShapeGeometry(head),new MeshBasicMaterial({colorWrite:false,side:DoubleSide}))
+    mask.renderOrder=-1
+    scene.add(mask)
+    host.append(canvas)
+    let lastSize=0,lost=false,lastTurn,lastRise,lastYaw,lastPitch
+    canvas.addEventListener('webglcontextlost',()=>{
+      lost=true
+      console.warn('Headphones WebGL2 context lost; falling back to SVG.')
+      host.classList.remove('rendered')
+      canvas.remove()
+      disposeScene(scene,renderer)
+    },{once:true})
+    return (turn,yaw,pitch,size,rise)=>{
+      if(lost||!size||document.hidden||document.documentElement.classList.contains('still'))return
+      if(lastSize===size&&lastTurn===turn&&lastRise===rise&&Math.abs(yaw-lastYaw)<.001&&Math.abs(pitch-lastPitch)<.001)return
+      lastTurn=turn
+      lastRise=rise
+      lastYaw=yaw
+      lastPitch=pitch
+      if(lastSize!==size){
+        const resolution=Math.min(960,Math.round(size*Math.max(1.35,devicePixelRatio)))
+        renderer.setSize(resolution,resolution,false)
+        lastSize=size
+      }
+      root.position.set(-3+4*turn,11-54*turn,0)
+      root.scale.set(.907+.093*turn,.969+.031*turn,1)
+      root.rotation.set(.16+pitch+.1*turn,.68+yaw-turn*1.47,.025+turn*.12,'XYZ')
+      for(let i=0;i<2;i++){
+        const sign=i*2-1
+        cups[i].rotation.set(0,sign*(1.35+turn*.22),-sign*.21,'ZXY')
+      }
+      mask.position.set(-Math.min(10,rise*76),-rise*600,44)
+      mask.visible=rise<.68
+      renderer.render(scene,camera)
+      host.classList.add('rendered')
+    }
+  }catch(err){
+    console.warn('Failed to initialize 3D headphones:',err)
     host.classList.remove('rendered')
     canvas.remove()
-    renderer.dispose()
-  },{once:true})
-  return (turn,yaw,pitch,size,rise)=>{
-    if(lost||!size||document.hidden||document.documentElement.classList.contains('still'))return
-    if(lastSize===size&&lastTurn===turn&&lastRise===rise&&Math.abs(yaw-lastYaw)<.001&&Math.abs(pitch-lastPitch)<.001)return
-    lastTurn=turn
-    lastRise=rise
-    lastYaw=yaw
-    lastPitch=pitch
-    if(lastSize!==size){
-      const resolution=Math.min(960,Math.round(size*Math.max(1.35,devicePixelRatio)))
-      renderer.setSize(resolution,resolution,false)
-      lastSize=size
-    }
-    root.position.set(-3+4*turn,11-54*turn,0)
-    root.scale.set(.907+.093*turn,.969+.031*turn,1)
-    root.rotation.set(.16+pitch+.1*turn,.68+yaw-turn*1.47,.025+turn*.12,'XYZ')
-    for(let i=0;i<2;i++){
-      const sign=i*2-1
-      cups[i].rotation.set(0,sign*(1.35+turn*.22),-sign*.21,'ZXY')
-    }
-    mask.position.set(-Math.min(10,rise*76),-rise*600,44)
-    mask.visible=rise<.68
-    renderer.render(scene,camera)
-    host.classList.add('rendered')
+    disposeScene(scene,renderer)
+    return undefined
   }
 }

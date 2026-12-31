@@ -67,13 +67,21 @@ export const products=[
 ]
 const amounts=[3800,5650,4620,3350,5890,6280,4800,3180,5090,4900,4730,5800,6510,4120,3620,5430,5040,6260,3700,5960,5340,4170,5810,5240,4420,6060,5830,3840,4710]
 amounts.push(total-amounts.reduce((a,b)=>a+b))
-let allocated=0
+const sharedPaise=Math.round(shared*100)
+let allocatedPaise=0
 export const days=amounts.map((value,i)=>{
   const upi=Math.round(value*[.68,.77,.64,.74,.72][i%5])
-  const share=i===29?shared-allocated:Math.round(value*shared/total*100)/100
-  allocated+=share
-  return {label:(i+1)+' Dec',value,upi,cash:value-upi,share}
+  const sharePaise=i===29?sharedPaise-allocatedPaise:Math.round(value*sharedPaise/total)
+  allocatedPaise+=sharePaise
+  return {label:(i+1)+' Dec',value,upi,cash:value-upi,share:sharePaise/100}
 })
+const roundedShares=(()=>{
+  const floored=shares.map(([,n])=>Math.floor(n))
+  let remainder=total-floored.reduce((a,b)=>a+b,0)
+  const order=shares.map(([,n],i)=>[n-floored[i],i]).sort((a,b)=>b[0]-a[0])
+  for(let k=0;k<remainder;k++)floored[order[k][1]]++
+  return floored
+})()
 const upiShare=Math.round(days.reduce((sum,d)=>sum+d.upi,0)*100/total)
 
 function chart(){
@@ -86,7 +94,7 @@ function chart(){
       <rect x="294" y="${c}" width="6" height="${d-c}" rx="1" fill="${color}"/></g>`
   }).join('')
   return `<svg aria-hidden="true" class="dp-flow" viewBox="0 0 300 164" preserveAspectRatio="none">${paths}<rect x="0" y="12" width="6" height="140" rx="2" fill="#3189f0"/></svg>
-    <div class="dp-legend">${shares.map(([label,n,color],i)=>`<button data-stream="${i}" style="--dot:${color}" aria-pressed="false"><span>${label}</span><b>${money(Math.round(n))}</b></button>`).join('')}</div>`
+    <div class="dp-legend">${shares.map(([label,,color],i)=>`<button data-stream="${i}" style="--dot:${color}" aria-pressed="false"><span>${label}</span><b>${money(roundedShares[i])}</b></button>`).join('')}</div>`
 }
 
 function panels(){

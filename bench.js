@@ -46,7 +46,7 @@ const groups=[
     ['CSS','Adapt layouts and typography to different screens.','web','shop','CSS'],
     ['React','Build reusable components for an interactive interface.','atom','dopayment'],
     ['Node.js','Run JavaScript outside the browser.','screen','dopayment','JS'],
-    ['Django','Build data-driven pages with Python templates.','folder',null,'dj'],
+    ['Django','Build data-driven pages with Python templates.','folder','dopayment','dj'],
     ['Three.js','Light and render interactive 3D objects in the browser.','cube','home'],
     ['Motion','Coordinate scroll transitions and interruptible springs.','spring','home'],
     ['esbuild','Bundle JavaScript modules for delivery to the browser.','box','home','⚡']
@@ -279,11 +279,13 @@ function categoryPicker(root,onChange){
   const rows=[...list.children]
   let selected,active,query='',lastKey=0
   function select(i){
+    if(!Number.isInteger(i)||i<0||i>=groups.length)return
     close()
     trigger.dataset.value=i
     trigger.innerHTML=item(i)
     rows.forEach((row,j)=>row.setAttribute('aria-selected',i===j))
     selected=i
+    active=i
   }
   function highlight(i){
     active=i
@@ -348,6 +350,7 @@ function categoryPicker(root,onChange){
     if(key.length!==1&&!['ArrowDown','ArrowUp','Home','End'].includes(key))return
     e.preventDefault()
     if(list.inert)open()
+    if(list.inert)return
     const last=rows.length-1
     if(key.length===1){
       const char=key.toLowerCase()
@@ -518,9 +521,6 @@ export function initBench(){
     function move(x,y,rotation=0,snap=false){
       if(!manual)takeControl()
       if(sorted)state(false)
-      const clamp=(v,max)=>Math.max(0,Math.min(max,v))
-      x=clamp(x+button.offsetLeft,grid.clientWidth-button.offsetWidth)-button.offsetLeft
-      y=clamp(y+button.offsetTop,grid.clientHeight-button.offsetHeight)-button.offsetTop
       let gx,gy
       if(snap){
         for(const [left,top] of drag.slots){
@@ -528,6 +528,12 @@ export function initBench(){
           if(Math.abs(top-y)<10){y=top;gy=y+button.offsetTop+button.offsetHeight/2}
         }
       }
+      const clamp=(v,max)=>Math.max(0,Math.min(max,v))
+      const clampedX=clamp(x+button.offsetLeft,grid.clientWidth-button.offsetWidth)-button.offsetLeft
+      const clampedY=clamp(y+button.offsetTop,grid.clientHeight-button.offsetHeight)-button.offsetTop
+      if(clampedX!==x)gx=undefined
+      if(clampedY!==y)gy=undefined
+      x=clampedX;y=clampedY
       guides(gx,gy)
       button.style.zIndex=++front
       place(item,x,y,rotation,true)
@@ -543,7 +549,7 @@ export function initBench(){
       const slots=items.map(({button:b})=>[b.offsetLeft-button.offsetLeft,b.offsetTop-button.offsetTop])
       drag={id:e.pointerId,x:e.clientX,y:e.clientY,dx:m.m41,dy:m.m42,slots}
       moved=false
-      button.setPointerCapture(e.pointerId)
+      try{button.setPointerCapture(e.pointerId)}catch{/* synthetic pointer */}
     }
     button.onpointermove=e=>{
       if(drag?.id!==e.pointerId)return
@@ -555,7 +561,7 @@ export function initBench(){
     button.onlostpointercapture=()=>{
       drag=null
       guides()
-      if(moved)place(item,item.x,item.y,0)
+      if(moved&&button.isConnected)place(item,item.x,item.y,0)
     }
     button.onkeydown=e=>{
       const vector={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key]
@@ -617,8 +623,11 @@ export function initBench(){
       detach?.()
       detach=undefined
       entrance?.complete()
-      arrange(true,true)
-    }else introduce()
+      if(manual){
+        guides()
+        items.forEach(item=>place(item,item.x,item.y,0,true))
+      }else arrange(true,true)
+    }else if(!manual)introduce()
   })
   initPostcard(get('#lab'))
 }

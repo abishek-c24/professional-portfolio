@@ -9,7 +9,7 @@ I’m an engineering student and freelance developer based in Chennai. I build e
 | Project | What to try | Project technologies |
 | --- | --- | --- |
 | [Gesture Gloves](https://abishekc.pages.dev/#process) | Choose a hand pose and follow simulated readings from two gloves through classification to text and speech. | ESP32, Bluetooth LE, Python, TensorFlow |
-| [DoPayment](https://abishekc.pages.dev/#dopayment-demo) | Follow a payment split, then choose **Review** and **Expand** to inspect daily collections, supplier invoices and stock alerts. | React, Node.js, PostgreSQL |
+| [DoPayment](https://abishekc.pages.dev/#dopayment-demo) | Follow a payment split, then choose **Review** and **Expand** to inspect daily collections, supplier invoices and stock alerts. | React, Node.js, PostgreSQL (hosted demo: Django, PostgreSQL) |
 | [FlipX Zero](https://abishekc.pages.dev/#lab) | Compose a 20-character message on a virtual handheld and export it as a postcard. | ESP32-S3, KiCad, Arduino C++ |
 
 The [case studies](https://abishekc.pages.dev/#work) also cover booting Linux on RISC-V, assembling and testing circuit boards at Camware, and a robotic arm concept. The demos run in the browser with simulated inputs and sample data. DoPayment never initiates a transaction.
@@ -44,7 +44,13 @@ Open [localhost on port 4321](http://127.0.0.1:4321/). The start command builds 
 
 ## Browser checks
 
-Keep the local server running. Set `CHROMIUM` to your Chromium executable and run the checks from a second terminal.
+Run the full browser suite (it builds `dist/`, starts a local server on port 4321 and shuts it down cleanly):
+
+```sh
+npm test
+```
+
+Or, with a local server already running and `CHROMIUM` set to your Chromium executable, run individual checks:
 
 ```sh
 export CHROMIUM=/usr/bin/chromium
@@ -64,6 +70,7 @@ The suite covers six viewport widths from 320 to 1920 pixels, keyboard and touch
 WIDTHS=375,1440 SCREENSHOTS=Focus-Views node tests/redesign.cjs
 SCREENSHOTS=Focus-Views node tests/dashboard.cjs
 npx playwright install ffmpeg
+# Or point FFMPEG to a system ffmpeg executable
 node tests/tour.cjs
 ```
 

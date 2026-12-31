@@ -117,11 +117,14 @@ export function initHero(){
   let portrait
   drawPortrait().then(effect=>{
     portrait=effect
-    if(face.classList.contains('revealing')){
+    if(face.classList.contains('revealing')&&!still()&&!document.hidden){
       portrait.move(u,v)
       portrait.reveal(true)
     }
-  }).catch(()=>find('.photo canvas').hidden=true)
+  }).catch(err=>{
+    console.warn('Portrait canvas fallback active:',err?.name||err)
+    find('.photo canvas').hidden=true
+  })
   const cloud=find('.code-cloud'),autograph=find('.autograph'),lead=find('.lead'),second=find('.second')
   const labels=['#include','3.3 V','ESP32','0xFF','I²C','BLE','0101','V = IR','GPIO','< / >','f(x)','UART','200 OK','{}','Wi-Fi','int main()','ADC','SPI']
   const computing=['printf()','O(log n)','TCP/IP','def main():','BFS','Linux','return 0;','DFS','localhost','git push','binary tree','127.0.0.1','const','stack','SSH','SELECT *','queue','HTTP 200']
@@ -186,9 +189,18 @@ export function initHero(){
     if(!active||still()||loaded||document.hidden)return
     loaded=true
     loadModels().then(({mountStudio})=>{
-      draw=mountStudio(art)
-      position()
-    }).catch(()=>art.classList.remove('rendered'))
+      if(!active||still()||document.hidden){
+        loaded=false
+        return
+      }
+      draw=mountStudio(art)||null
+      if(draw)position()
+      else art.classList.remove('rendered')
+    }).catch(err=>{
+      loaded=false
+      console.warn('Could not load 3D headphones:',err)
+      art.classList.remove('rendered')
+    })
   }
   new ResizeObserver(()=>{size=art.offsetWidth;position()}).observe(art)
   new IntersectionObserver(([entry])=>{
@@ -199,6 +211,7 @@ export function initHero(){
   hero.onpointermove=e=>{
     if(still()||e.pointerType==='touch'||progress>.1)return
     const box=face.getBoundingClientRect()
+    if(!box.width||!box.height)return
     const dx=(e.clientX-box.left)/box.width,dy=(e.clientY-box.top)/box.height
     x.set(Math.tanh(dx-.5))
     y.set(Math.tanh(dy-.5))

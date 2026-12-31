@@ -2,7 +2,7 @@ const {chromium}=require('playwright')
 const assert=require('node:assert/strict')
 
 async function check(){
-  const browser=await chromium.launch({executablePath:process.env.CHROMIUM,args:['--disable-webgl']})
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--disable-webgl']})
   try{
     const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce',hasTouch:true})
     const errors=[],requests=[]

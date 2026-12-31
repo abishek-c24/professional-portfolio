@@ -63,9 +63,32 @@ function journey(){
       link.addEventListener(event,()=>item.classList.toggle('spotlight',link.matches(':hover,:focus')))
     }
   }
+  let chipVisible=false,chipMounted=false,chipLoading=false
+  function ensureChip(){
+    const host=$('#camware')
+    if(!chipVisible||chipMounted||chipLoading)return
+    if(still()){
+      host.classList.add('vault-flat')
+      return
+    }
+    chipLoading=true
+    loadModels().then(({mountChip})=>{
+      chipLoading=false
+      if(still()||!chipVisible)return
+      host.classList.remove('vault-flat')
+      mountChip(host)
+      chipMounted=true
+    }).catch(err=>{
+      chipLoading=false
+      console.warn('Could not load 3D chip model:',err)
+      host.classList.add('vault-flat')
+    })
+  }
   inView('#camware',()=>{
-    loadModels().then(({mountChip})=>mountChip($('#camware'))).catch(()=>$('#camware').classList.add('vault-flat'))
+    chipVisible=true
+    ensureChip()
   },{margin:'320px 0px'})
+  window.addEventListener('motionchange',ensureChip)
 }
 function navigation(){
   const mast=$('.mast'),nav=$('#mainnav'),links=[...nav.querySelectorAll('a')]
@@ -97,7 +120,11 @@ function navigation(){
   for(const item of controls){
     item.onpointerenter=()=>{hovered=item;indicator()}
     item.onfocus=()=>{
-      if(!item.matches(':focus-visible'))return
+      if(!item.matches(':focus-visible')){
+        focused=null
+        indicator()
+        return
+      }
       hovered=null
       focused=item
       indicator()
@@ -154,14 +181,17 @@ function magneticButtons(){
     button.addEventListener('pointermove',e=>{
       if(still()||!fine.matches||e.pointerType!=='mouse')return
       const rect=button.getBoundingClientRect()
+      if(!rect.width||!rect.height)return
       x.set(((e.clientX-rect.left)/rect.width-.5)*8)
       y.set(((e.clientY-rect.top)/rect.height-.5)*5)
     })
-    button.addEventListener('pointerleave',()=>{
+    const release=()=>{
       if(still())return
       x.set(0)
       y.set(0)
-    })
+    }
+    button.addEventListener('pointerleave',release)
+    button.addEventListener('pointercancel',release)
     window.addEventListener('motionchange',()=>{
       x.jump(0)
       y.jump(0)
@@ -175,9 +205,15 @@ function contact(){
     const label=button.querySelector('span'),copy=label.textContent
     let reset
     button.onclick=async()=>{
-      const email=$('.mail-link').textContent.trim()
+      const email=$('.mail-link')?.textContent.trim()
+      if(!email)return
       try{await navigator.clipboard.writeText(email)}
-      catch{window.prompt('Copy email address',email);return}
+      catch(err){
+        console.warn('Clipboard copy failed:',err?.name||err)
+        clearTimeout(reset)
+        window.prompt('Copy email address',email)
+        return
+      }
       label.textContent='Copied ✓'
       label.classList.add('copied')
       enter(label,{transform:['scale(.81)','scale(1)']},{type:'spring',bounce:.38,duration:.34})
@@ -190,7 +226,7 @@ function contact(){
   }
   const city=$('.zones select')
   for(const [name,id] of [['Your time',''],['Singapore','Asia/Singapore'],['Tokyo','Asia/Tokyo'],['Dubai','Asia/Dubai'],['London','Europe/London'],['New York','America/New_York'],['San Francisco','America/Los_Angeles']])city.add(new Option(name,id))
-  const clock=timeZone=>new Intl.DateTimeFormat('en-GB',{timeZone,hour:'2-digit',minute:'2-digit'})
+  const clock=timeZone=>new Intl.DateTimeFormat('en-GB',{timeZone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
   const clocks=[clock('Asia/Kolkata'),clock()]
   const times=[...document.querySelectorAll('.zones time')]
   for(const time of times)time.insertAdjacentHTML('afterend','<div class="daytrack" aria-hidden="true"><i></i></div>')
@@ -207,13 +243,27 @@ function contact(){
       el.textContent=value
       el.dateTime=value
     })
-    city.parentNode.querySelector('small').textContent=new Intl.DateTimeFormat('en-US',{timeZone:city.value||undefined,timeZoneName:'shortOffset'}).formatToParts(now).find(p=>p.type==='timeZoneName').value
+    const zone=new Intl.DateTimeFormat('en-US',{timeZone:city.value||undefined,timeZoneName:'shortOffset'}).formatToParts(now).find(p=>p.type==='timeZoneName')
+    city.parentNode.querySelector('small').textContent=zone?.value||''
+  }
+  let clockTimer
+  function syncClock(){
+    clearInterval(clockTimer)
+    clockTimer=undefined
+    if(document.hidden)return
+    tick()
+    clockTimer=setInterval(tick,10000)
   }
   city.onchange=()=>{clocks[1]=clock(city.value||undefined);tick()}
-  tick()
-  setInterval(tick,10000)
+  document.addEventListener('visibilitychange',syncClock)
+  syncClock()
   const word=$('.wordmark')
-  word.innerHTML=Array.from(word.textContent,c=>'<span aria-hidden="true">'+(c===' '?'&nbsp;':c)+'</span>').join('')
+  word.replaceChildren(...Array.from(word.textContent,c=>{
+    const span=document.createElement('span')
+    span.setAttribute('aria-hidden','true')
+    span.textContent=c===' '?'\u00a0':c
+    return span
+  }))
   const phones=new Image()
   phones.src='assets/headset.svg'
   phones.alt=''
@@ -269,4 +319,7 @@ contact()
 navigation()
 magneticButtons()
 reveal()
-if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView({behavior:'instant'})
+if(location.hash){
+  try{document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView({behavior:'instant'})}
+  catch{/* Malformed URL hash */}
+}

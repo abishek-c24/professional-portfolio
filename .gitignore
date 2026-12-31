@@ -6,7 +6,11 @@ node_modules/
 
 
 # Application copy contains personal contact details
-Abishek-C-ATS.pdf
+*ATS*.pdf
+*resume*.pdf
+**/resume.html
+*.pem
+*.key
 
 # Generated site and local test artifacts
 /dist/
@@ -16,6 +20,3 @@ Abishek-C-ATS.pdf
 /*.mp4
 /*.zip
 .codex-handoff.md
-
-/assets/resume.pdf
-/resume.html

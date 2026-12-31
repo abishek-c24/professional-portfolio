@@ -1,9 +1,9 @@
 const {chromium}=require('playwright')
 const {execFileSync}=require('node:child_process')
-const {path:ffmpeg}=require('@ffmpeg-installer/ffmpeg')
-const {mkdtempSync}=require('node:fs')
+const {mkdtempSync,rmSync}=require('node:fs')
 const {tmpdir}=require('node:os')
 const {join}=require('node:path')
+const ffmpeg=process.env.FFMPEG||'ffmpeg'
 
 async function record(){
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium'})
@@ -144,6 +144,9 @@ async function record(){
     await wait(1200)
     await page.close()
     execFileSync(ffmpeg,['-loglevel','error','-y','-i',await video.path(),'-an','-c:v','libx264','-preset','fast','-crf','19','-pix_fmt','yuv420p','-movflags','+faststart','Abishek-Focus-Walkthrough.mp4'])
-  }finally{await browser.close()}
+  }finally{
+    await browser.close()
+    rmSync(dir,{recursive:true,force:true})
+  }
 }
 record().catch(e=>{console.error(e);process.exitCode=1})

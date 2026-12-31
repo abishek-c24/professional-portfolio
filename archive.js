@@ -70,9 +70,20 @@ export function initArchive(){
  const storageKey='portfolio.saved'
  const favorites=new Set()
  try{
-   const stored=JSON.parse(localStorage.getItem(storageKey)||'[]')
-   if(Array.isArray(stored))for(const item of catalog)if(stored.includes(item.url))favorites.add(item.url)
- }catch{ /* Storage is optional in private browsing. */ }
+   const raw=localStorage.getItem(storageKey)
+   if(raw&&raw.length<=4096){
+     const stored=JSON.parse(raw)
+     if(Array.isArray(stored)){
+       const allowed=new Set(stored)
+       for(const item of catalog)if(allowed.has(item.url))favorites.add(item.url)
+     }
+   }
+ }catch(err){
+   if(err instanceof SyntaxError){
+     console.warn('Clearing corrupted archive bookmarks:',err.message)
+     try{localStorage.removeItem(storageKey)}catch{/* Storage unavailable */}
+   }
+ }
  function updateCount(){saved.querySelector('span').textContent=favorites.size}
  updateCount()
  let projects,page,current=filters[0],onlySaved=false
@@ -87,7 +98,7 @@ export function initArchive(){
    const added=!favorites.has(item.url)
    if(added)favorites.add(item.url)
    else favorites.delete(item.url)
-   try{localStorage.setItem(storageKey,JSON.stringify([...favorites]))}catch{ /* Keep session choices in memory. */ }
+   try{localStorage.setItem(storageKey,JSON.stringify([...favorites]))}catch(err){console.warn('Archive bookmarks kept in memory:',err?.name||err)}
    updateCount()
    if(onlySaved){
      filter(current,index)
@@ -195,8 +206,10 @@ export function initArchive(){
    query.focus()
  }
  for(const group of [rail,pages])group.addEventListener('keydown',e=>{
+   if(e.altKey||e.ctrlKey||e.metaKey)return
    const buttons=[...group.querySelectorAll('button')]
    const i=buttons.indexOf(e.target)
+   if(i<0||!buttons.length)return
    const next={ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:buttons.length-1}[e.key]
    if(typeof next!=='number')return
    e.preventDefault()
@@ -212,6 +225,7 @@ export function initArchive(){
      if(header){header.focus();header.click()}
      return
    }
+   if(!e.target.matches('li > button')||e.altKey||e.ctrlKey||e.metaKey)return
    const i=page*size+Array.from(list.children).indexOf(active)
    const target={ArrowUp:i-1,ArrowDown:i+1,Home:0,End:projects.length-1}[e.key]
    if(typeof target!=='number'||!projects[target])return
