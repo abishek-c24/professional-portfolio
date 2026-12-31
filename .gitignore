@@ -1,0 +1,21 @@
+node_modules/
+.env
+.env.*
+*.log
+.DS_Store
+
+
+# Application copy contains personal contact details
+Abishek-C-ATS.pdf
+
+# Generated site and local test artifacts
+/dist/
+/motion.js
+/chip.min.js
+/*-Views/
+/*.mp4
+/*.zip
+.codex-handoff.md
+
+/assets/resume.pdf
+/resume.html

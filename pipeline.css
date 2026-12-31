@@ -1,0 +1,495 @@
+.glove-lab {
+  --stroke: #dededb;
+  --soft: 0 16px 38px -8px #101d421c, 0 3px 6px #101d4208;
+  color: var(--ink);
+  container: lab / inline-size;
+}
+.glove-lab .pipeline {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+#glove-lab h3 {margin: 0}
+.glove-lab .steps {
+  display: flex;
+  position: relative;
+  width: min(100%,930px);
+  align-items: center;
+}
+.glove-lab .pg-stage-marker {
+  position:absolute;
+  inset: 0 auto 0 0;
+  width: 18%;
+  transform: translateX(calc(var(--step)*113.8889%)) rotate(-2deg);
+  border: 2px solid currentColor;
+  border-radius: 50px;
+  background: white;
+  box-shadow: 0 4px 0;
+  transition: transform .44s cubic-bezier(.22,1.26,.34,1);
+}
+.glove-lab .steps i {flex: 1; height: 2px; background: #0002; margin-inline: .45%}
+.glove-lab .steps i:after {
+  content: "";
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  transform-origin: left;
+  transform: scaleX(var(--progress));
+  transition: transform .32s ease-out;
+}
+.glove-lab .steps button {
+  position: relative;
+  display: flex;
+  flex: 0 0 18%;
+  justify-content: center;
+  align-items: center;
+  gap: .25em;
+  color: #626262;
+  font: 680 clamp(13px,2.38cqw,16px)/1.2 var(--display);
+  letter-spacing: -.02em;
+  padding-block: .6em;
+  border-radius: 50px;
+  min-height: 44px;
+  transition: color .2s, transform .25s;
+}
+.glove-lab .steps button:hover {color: var(--ink); transform: translateY(-2px)}
+.glove-lab .steps button[aria-pressed=true] {
+  color: var(--ink);
+  transform: rotate(-2deg);
+}
+.glove-lab .steps svg {
+  width: 1.14em;
+  height: 1.14em;
+  stroke-width: 2.3;
+  stroke: currentColor;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(1px 2px 2px #1c367238);
+}
+.glove-lab .steps [aria-pressed=true] svg {color:var(--blue)}
+.glove-lab .pg-window {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  background: white;
+  border: 1px solid var(--stroke);
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 22px 55px -16px #101d422b,0 2px 7px #101d4208;
+  height: clamp(364px,50svh,470px);
+}
+.glove-lab .process-actions {
+  display: flex;
+  align-items: center;
+  padding-inline: 20px;
+  height: 40px;
+  gap: 12px;
+  border-bottom: 1px solid #ededeb;
+  background: #fafaf8;
+  font-size: 13px;
+  color: var(--gray);
+}
+.glove-lab .process-actions i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ddd;
+  box-shadow: 15px 0 #ddd,30px 0 #ddd;
+  margin-right: 32px;
+}
+.glove-lab .process-actions small {
+  margin-left: auto;
+  padding: 4px 11px;
+  border-radius: 24px;
+  color: white;
+  background: var(--ink);
+  font-size: 12px;
+}
+.glove-lab .pg-caption {
+  width: min(94%,860px);
+  text-align: center;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--gray);
+}
+.glove-lab .pg-caption p {font: inherit; line-height: 1.5; min-height: 4.5em; margin: 0; text-wrap: balance}
+.glove-lab .pg-caption strong {color: var(--ink)}
+.glove-lab .pg-body {
+  background: radial-gradient(circle,#c7cce2 1px,transparent 1px) center / 23px 23px, var(--wash);
+  touch-action: pan-y pinch-zoom;
+  transition: background-color .34s;
+  flex: 1;
+  position: relative;
+  isolation: isolate;
+  container-type: size;
+}
+.glove-lab .pg-scene {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  inset: 0;
+  gap: 7%;
+  font-size: clamp(14px,1.6cqw,18px);
+  transition: opacity .24s, transform .44s cubic-bezier(.21,.9,.23,1);
+}
+.glove-lab .pg-scene[inert] {
+  visibility: hidden;
+  transition: opacity .2s, transform .24s,visibility .2s;
+  opacity: 0;
+  transform: translateY(5%) scale(.94);
+  pointer-events: none;
+}
+.glove-lab .pg-controls {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding: 9px 5px;
+  gap: 16px;
+  border-top: 1px solid #ededeb;
+}
+.glove-lab .pg-pose-name,
+.glove-lab .pg-scene small,
+.glove-lab .pg-hand span {
+  color: var(--gray);
+  font: 500 clamp(10px,1.4cqw,14px)/1.35 var(--mono);
+}
+.glove-lab .pg-hands {
+  pointer-events: none;
+  opacity: calc(1 - var(--retire)*1.8);
+  transition: opacity .23s;
+}
+.pg-joint {
+  color: var(--sensor-color, inherit);
+  transform-origin: 0 var(--len);
+  transform: scaleY(var(--curl));
+  transition: var(--joint-transition,none);
+}
+.glove-lab.pg-live {--joint-transition:transform .34s cubic-bezier(.28,1.22,.5,1)}
+.glove-lab.pg-raw {--sensor-color:#ffae41}
+.glove-lab[data-pose="2"] .pg-hand svg {scale:.68 1}
+.glove-lab[data-pose="3"] .pg-hand svg {filter: grayscale(.85)}
+.glove-lab[data-step="4"] .pg-hand {scale:.78}
+.glove-lab[data-step="4"] .pg-hand span {visibility:hidden}
+.glove-lab .pg-hand {
+  color: var(--blue);
+  transform: translateX(calc(var(--retire) * 70%)) scale(calc(1 - var(--fold)*.22 - var(--retire)*.41));
+  transition: transform .28s, scale .3s;
+  width: 30%;
+  height: 89%;
+  position: absolute;
+  top: 5%;
+  left: 3%;
+  text-align: center;
+}
+.glove-lab .pg-hand-1 {
+  right: 3%;
+  left: auto;
+  color:#ff3c8c;
+  transform: translateX(calc(var(--retire) * -70%)) scale(calc(1 - var(--fold)*.22 - var(--retire)*.41));
+}
+.glove-lab .pg-hand svg {
+  display: block;
+  width: 100%;
+  height: calc(100% - 28px);
+  margin-bottom: 6px;
+  filter: drop-shadow(4px 12px 10px #10183229);
+  transform: rotate(calc(var(--fold)*20deg - 10deg));
+  transition: transform .3s, scale .3s, filter .3s;
+}
+.glove-lab .pg-hand-1 svg {transform: scaleX(-1) rotate(calc(var(--fold)*20deg - 10deg))}
+.glove-lab :is(.pg-meter,.pg-note,.pg-report){
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: white;
+  border: 1px solid #e5e5eb;
+  padding: clamp(14px,min(3cqw,6cqh),30px);
+  border-radius: 22px;
+  box-shadow: var(--soft);
+  gap: .45em;
+}
+.glove-lab .pg-meter {width: 30%; transform: rotate(2deg)}
+.glove-lab :is(.pg-meter,.pg-note) strong {
+  font: 720 clamp(28px,min(5.4cqw,15cqh),64px)/1 var(--display);
+  letter-spacing: -.045em;
+}
+.glove-lab .pg-bars {
+  display: flex;
+  align-items: end;
+  width: 100%;
+  height: min(18cqh,12cqw);
+  gap: 3%;
+}
+.glove-lab .pg-bars i {
+  flex: 1;
+  height: var(--h);
+  transition: height .25s;
+  background: var(--blue);
+  border-radius: 12px;
+  transform-origin: bottom;
+}
+.glove-lab .pg-meter .pg-bars i:nth-child(n+6) {background:#ff3c8c}
+.glove-lab.pg-raw .pg-meter i:nth-child(odd) {height: 80%}
+.glove-lab.pg-raw .pg-meter i:nth-child(even) {height: 16%}
+.glove-lab .pg-split {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  font: 500 12px var(--mono);
+  color: var(--gray);
+}
+.glove-lab :is(.calibrate,.sample) {
+  font-size: .9em;
+  font-weight: 600;
+  min-height: 40px;
+  padding: .65em 1.1em;
+  color: white;
+  white-space: nowrap;
+  border-radius: 50px;
+  background: linear-gradient(#ffffff36,transparent), var(--blue);
+  box-shadow: inset 0 1px 4px #fff6,0 3px #111938;
+}
+.glove-lab :is(.calibrate,.sample):active {box-shadow: none; transform: translateY(3px)}
+.glove-lab .calibrate[aria-pressed=false] {background: #494949}
+.glove-lab .pg-link {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  opacity: 0;
+  transition: opacity .3s;
+  z-index: -1;
+}
+.glove-lab .pg-link path {vector-effect: non-scaling-stroke;stroke-width: 2px}
+.glove-lab .pg-link .pg-packet {stroke-width: 5px;stroke-linecap: round;stroke-dasharray:.04 .21}
+.glove-lab .pg-route-1 {display:none}
+.glove-lab[data-step="1"] .pg-link {opacity:1}
+.glove-lab .pg-laptop {
+  padding: 6px;
+  border-radius: 12px 12px 4px 4px;
+  background: linear-gradient(120deg,#4c4c51,#121218);
+  box-shadow: inset 0 0 0 2px #777,0 14px 18px -5px #08183647;
+  position: relative;
+  width: 25%;
+}
+.glove-lab .pg-laptop:after {
+  content: '';
+  width: 116%;
+  height: 7%;
+  position: absolute;
+  bottom: -5%;
+  left: -8%;
+  border-radius: 2px 2px 24px 24px;
+  background: linear-gradient(#eaeaf2,#85858e);
+}
+.glove-lab .pg-laptop div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .25em;
+  border-radius: 6px;
+  background: white;
+  aspect-ratio: 1.5;
+  padding-block: .5em;
+}
+.glove-lab .pg-laptop svg {width: 18%; color: white; padding: 3%; background: var(--blue); border-radius: 100%}
+.glove-lab .pg-diagram {
+  position: absolute;
+  inset: 0 48% 0 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.glove-lab :is(.pg-fit,.pg-data) {justify-content:flex-end;padding-right:4%}
+.glove-lab .pg-data {padding-right:9%}
+.glove-lab .pg-diagram > div {
+  grid-area: 1 / 1;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .26s, visibility .26s, transform .25s;
+}
+.glove-lab[data-step="2"] .pg-samples, .glove-lab[data-step="3"] .pg-network {opacity:1; visibility:visible}
+.glove-lab .pg-samples {
+  display: grid;
+  grid-template-columns: repeat(10,1fr);
+  gap: .8cqw;
+  width: min(42cqw,100cqh);
+}
+.glove-lab .pg-samples i {aspect-ratio: 1; background:var(--blue); border-radius: calc(28% + 22% * var(--merge));
+  transform: translateX(calc(-110% * var(--column) * var(--merge))) scale(calc(1 - .64 * var(--merge)));
+  transition: background .22s;
+}
+.glove-lab.pg-sampling .pg-samples i {animation: pg-capture .15s var(--delay) both}
+.glove-lab.pg-captured .pg-samples i {background:#087757; opacity:1!important}
+.glove-lab .pg-samples i:nth-child(5n) {background:#f0307f}
+@keyframes pg-capture {0%{scale:.6}100%{opacity:1;background:#087757;scale:1.1}}
+.glove-lab .pg-note {transform: rotate(-4deg)}
+.glove-lab .pg-note span {font-size: .9em; color: var(--gray)}
+.glove-lab .sample {margin-top: .8em; position: relative; overflow: hidden; isolation: isolate; user-select: none; touch-action: none; min-width: 11em}
+.glove-lab .sample.sampling:before {content: ''; position: absolute; inset: 0; z-index: -1; background: #097955; transform-origin: left; animation: pg-fill 1.1s linear forwards}
+.glove-lab .pg-network {width: min(44cqw, 120cqh); text-align: center}
+.glove-lab .pg-network svg {display: block; margin: 0 auto .65em; width: 100%}
+.glove-lab .pg-wire {stroke-dasharray: 5 200}
+.glove-lab .pg-report {width: 45%; align-items: stretch}
+.glove-lab .pg-report div {display: flex; align-items: baseline; justify-content: space-between; gap: .55em; font-size: .9em; margin-top: .5em}
+.glove-lab .pg-report strong {font: 710 1.55em var(--display); letter-spacing: -.04em}
+.glove-lab .pg-report i {height: 10px; background:linear-gradient(to right,var(--blue) var(--score), #f3f3f3 var(--score)); border-radius: 30px; transform-origin: left}
+.glove-lab .pg-report i:last-child {background:linear-gradient(to right,#b2e839 var(--score), #f3f3f3 var(--score))}
+.glove-lab .pg-voice {flex-direction: column; gap: 3%}
+.glove-lab .pg-phones {height: 26%; width: auto; filter: drop-shadow(0 8px 6px #00000025)}
+.glove-lab .pg-voice.silent .pg-phones {rotate:-14deg; filter:grayscale(1)}
+.glove-lab .pg-voice:not(.silent) .pg-phones {transition: rotate .28s}
+.glove-lab .pg-voice output {
+  font: 730 clamp(36px,min(7.6cqw, 20cqh), 110px)/1 var(--display);
+  letter-spacing: -.055em;
+}
+.glove-lab .pg-voice .pg-bars {width: min(42%,440px); align-items: center; gap: .6%; height: 23%}
+.glove-lab .pg-voice .pg-bars i {transform-origin: center}
+.glove-lab .pg-voice.silent i {height: 4px}
+.glove-lab .pg-poses {display: flex; gap: .25em; background: #f5f5f4; padding: 4px; border-radius: 50px}
+.glove-lab .pg-poses button {font-weight: 550; font-size: .87em; padding: .62em 1em; min-height:36px; border-radius: 50px}
+.glove-lab .pg-poses [aria-pressed=true] {color: white; background: var(--ink)}
+
+@container lab (max-width:539px){
+  .glove-lab .steps svg {display:none}
+  .glove-lab .steps button {font-size: clamp(11px,3cqw,15px); min-height: 40px}
+  .glove-lab .steps i {margin:0}
+  .glove-lab .pg-stage-marker {box-shadow: 0 2px 0}
+  .glove-lab .pg-window {height: clamp(364px,52svh,440px); border-radius: 16px}
+  .glove-lab .process-actions {padding-inline: 10px; font-size: 11px; gap: 4px}
+  .glove-lab .process-actions i, .glove-lab .pg-pose-name {display:none}
+  .glove-lab .pg-controls {padding: 5px 0}
+  .glove-lab[data-step="4"] .pg-hand {scale:.53;top:1%;left:-8%}
+  .glove-lab[data-step="4"] .pg-hand-1 {left:auto;right:-8%}
+  .glove-lab .pg-voice output {font-size: min(15cqw,22cqh)}
+  .glove-lab .pg-voice {gap:4%}
+  .glove-lab .process-actions small {font-size: 10px; padding: 4px 6px}
+  .glove-lab .pg-hand {width: 41%; height: 59%; top: 4%; left: 5%}
+  .glove-lab .pg-hand-1 {left: auto; right: 5%}
+  .glove-lab .pg-hand svg {height: calc(100% - 21px); margin-bottom: 0}
+  .glove-lab .pg-meter {transform: none; flex-direction: row; flex-wrap: wrap; justify-content: space-between; width: 94%; margin-top:auto; margin-bottom: 2%; border-radius: 16px; gap: 1%; padding: 10px}
+  .glove-lab .pg-meter strong {font-size: 1.35em}
+  .glove-lab .pg-meter .pg-bars {width: 25%;height: 40px}
+  .glove-lab .pg-meter small, .glove-lab .pg-split {display:none}
+  .glove-lab .pg-route-0 {display:none}
+  .glove-lab .pg-route-1 {display:block}
+  .glove-lab[data-step="1"] .pg-hand span {visibility:hidden}
+  .glove-lab .pg-laptop {margin-top: auto; margin-bottom: 5%; width: 40%; max-width: 40cqh}
+  .glove-lab .pg-laptop div {font-size: 12px}
+  .glove-lab .pg-laptop svg {position: absolute; top: -20%; width: 27%}
+  .glove-lab .pg-diagram {inset:0 0 52%}
+  .glove-lab :is(.pg-data,.pg-fit) {inset:48% 0 0;justify-content:center;padding:0}
+  .glove-lab .pg-note {padding: 10px 17px; gap: 3px; transform: rotate(-2deg)}
+  .glove-lab .pg-note strong {font-size: 24px}
+  .glove-lab .pg-note .sample {margin-top: 3px}
+  .glove-lab .pg-samples {width: min(52cqw,50cqh)}
+  .glove-lab .pg-network {width: min(65cqw,65cqh)}
+  .glove-lab .pg-network small {display: none}
+  .glove-lab .pg-network svg {margin:0}
+  .glove-lab .pg-report {width:min(88%,320px); padding: 11px 16px; gap:3px}
+  .glove-lab .pg-report div {margin-top:0}
+  .glove-lab .pg-poses button {padding: .7em .64em;font-size:clamp(11px,3.22cqw,14px)}
+  .glove-lab .pg-voice .pg-bars {width:80%}
+  .glove-lab .pg-caption {font-size: 14px}
+  .glove-lab .pg-caption p {min-height: 5.8em}
+}
+@container lab (max-width:340px){
+  .glove-lab .steps button {font-size:10px}
+  .glove-lab .pg-meter {padding:7px}
+  .glove-lab .calibrate {padding-inline:.6em}
+  .glove-lab .pg-note {padding:7px 12px}
+  .glove-lab .pg-caption p {font-size:13px}
+}
+.glove-lab.pg-live .pg-scene:not([inert]) .pg-bars i {animation: pg-pulse 1.1s ease-in-out var(--t) infinite alternate}
+.glove-lab.pg-live[data-step="3"] .pg-wire {animation: pg-run 1.7s linear infinite}
+.glove-lab.pg-live[data-step="1"] .pg-packet {animation: pg-connect 1.9s linear infinite}
+.glove-lab.pg-live .pg-scene:not([inert]) .pg-report i {animation: pg-fill .7s ease-out}
+.glove-lab.pg-live .pg-voice:not([inert],.silent) .pg-phones {animation: pg-nod .85s infinite alternate ease-in-out}
+.glove-lab.pg-live .pg-voice.silent .pg-bars i {animation: none}
+.glove-lab .pg-poses button:hover {color:var(--blue)}
+.glove-lab .pg-poses button[aria-pressed=true]:hover {color:white}
+.glove-lab .pg-poses button {transition:background .2s,color .2s}
+@keyframes pg-nod {from{transform: rotate(-8deg)}to{transform: translateY(-4%) rotate(6deg)}}
+@keyframes pg-fill {from{transform: scaleX(0)}to{transform: scaleX(1)}}
+@keyframes pg-pulse {to{transform:scaleY(.46)}}
+@keyframes pg-run {to{stroke-dashoffset:-205}}
+@keyframes pg-connect {to{stroke-dashoffset:-1}}
+
+#process {
+  background: linear-gradient(white,transparent 15%,transparent 87%,white),var(--wash);
+}
+#process.pg-live {transition: background-color .5s}
+#process .pipeline {
+  gap: clamp(12px,2.3svh,28px);
+  padding: 88px 0 36px;
+  margin: auto;
+  width: min(1100px,92vw);
+}
+#process h2 {
+  display: flex;
+  align-items: center;
+  gap: .4em;
+  font: 720 clamp(32px,min(4vw,5svh),48px)/.98 var(--display);
+  letter-spacing: -.035em;
+}
+#process h2 img {width: 2.25em; height: 2.25em; filter: drop-shadow(0 .1em .17em #00000021)}
+#process .steps i:after {transition: none}
+#process .pg-window {height: clamp(420px,52vw,600px)}
+#process .pg-body {background: radial-gradient(circle,#dee2ef 1px,transparent 1px) center / 23px 23px}
+#process .pg-caption {font-size: clamp(14px,1.4vw,17px)}
+#process .pg-caption p {min-height: 3em}
+#process .read-case {font-size: .95em; color: var(--blue); font-weight: 600; min-height: 40px}
+#process .read-case:hover {text-decoration: underline}
+@media(min-width:661px){
+  #process .steps button {font-size: clamp(14px,1.65vw,18px); gap: .48em}
+  #process .steps svg {width: 1.38em; height: 1.38em}
+}
+@media(min-width:801px){
+  #process .pg-meter {width: 28%}
+  #process .pg-fit {padding-right: 7%}
+  #process .pg-report {width: 38%}
+  #process .pg-data {padding-right: 13%}
+}
+@media(min-height:660px){
+  html:not(.still) #process {height: 415svh}
+  html:not(.still) #process .pipeline {height: 100svh; padding: max(82px,9svh) 0 2svh; justify-content: center; position: sticky; top: 0}
+  html:not(.still) #process .pg-window {height: clamp(410px,60svh,660px); min-height: 320px}
+}
+@media(max-width:800px){
+  #process .steps button {padding: .42em 0}
+  #process .pg-caption p {min-height: 4.5em}
+}
+@media(max-width:660px){
+  #process .pipeline {width: calc(100% - 28px); gap: 17px; padding-top: 72px}
+  #process .steps svg {display:none}
+  #process .steps button {font-size: clamp(11px,3.15vw,15px)}
+  #process .pg-caption p {min-height: 6em}
+  html:not(.still) #process .pg-window {height: clamp(364px,53svh,454px)}
+}
+@media(max-height:740px){
+  #process .pipeline {gap:10px}
+  #process h2 {font-size:28px}
+  #process .pg-caption {font-size: 13px}
+  #process .process-actions {height:32px}
+  #process .pg-controls {padding: 4px 0}
+  #process :is(.pg-meter,.pg-report,.pg-note) {padding:10px; gap:3px}
+  #process .pg-meter strong, #process .pg-note strong {font-size:1.5em}
+  #process .pg-meter .pg-bars {height:34px}
+  #process .pg-laptop {width: min(33%,32cqh)}
+}
+@media(max-width:539px) and (max-height:740px){
+  #process .pg-hand {height:55%}
+  #process .pg-meter {padding:7px}
+  #process .pg-hand svg {height:100%}
+  #process .pg-hand span {display:none}
+  #process .pg-note {padding: 6px 14px}
+  #process .pg-diagram {bottom: 56%}
+  #process :is(.pg-data,.pg-fit) {top:44%}
+  #process .pg-laptop {width: 39%}
+  #process .pg-laptop div {font-size: 11px}
+}

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+<defs>
+  <linearGradient id="band" x2=".48" y2=".9">
+    <stop stop-color="#272727"/><stop offset=".21" stop-color="#777"/><stop offset=".32" stop-color="#a6a6a6"/>
+    <stop offset=".52" stop-color="#515151"/><stop offset=".93" stop-color="#2a2a2a"/><stop offset="1" stop-color="#1d1d1d"/>
+  </linearGradient>
+  <linearGradient id="arm" x2="1" y2=".16">
+    <stop stop-color="#474747"/><stop offset=".24" stop-color="#ededed"/><stop offset=".63" stop-color="#7f7f7f"/><stop offset=".96" stop-color="#bdbdbd"/>
+  </linearGradient>
+  <linearGradient id="shell" x2=".1" y2="1">
+    <stop stop-color="#777"/><stop offset=".11" stop-color="#393939"/><stop offset=".6" stop-color="#252525"/><stop offset="1" stop-color="#090909"/>
+  </linearGradient>
+  <linearGradient id="edge" x2=".2" y2="1">
+    <stop stop-color="#090909"/><stop offset=".15" stop-color="#fafafa"/><stop offset=".43" stop-color="#818181"/><stop offset=".77" stop-color="#5b5b5b"/><stop offset="1" stop-color="#bbb"/>
+  </linearGradient>
+  <radialGradient id="leather" cx=".27" cy=".17" r=".83">
+    <stop stop-color="#505050"/><stop offset=".68" stop-color="#242424"/><stop offset="1" stop-color="#0b0b0b"/>
+  </radialGradient>
+  <radialGradient id="ring" r=".51">
+    <stop offset=".32" stop-color="#070707"/><stop offset=".67" stop-color="#202020"/><stop offset=".85" stop-color="#3b3b3b"/><stop offset="1" stop-color="#080808"/>
+  </radialGradient>
+  <pattern id="dots" width="3" height="3" patternUnits="userSpaceOnUse">
+    <rect width="3" height="3" fill="#292929"/><circle cx="1.5" cy="1.5" r=".95" fill="#080808"/>
+  </pattern>
+  <g id="hinge">
+    <rect x="-21" y="-2" width="42" height="44" rx="6" fill="url(#arm)"/>
+    <rect x="-31" y="-17" width="62" height="30" rx="8" fill="url(#shell)" stroke="#171717" stroke-width="2"/>
+  </g>
+  <g id="shells">
+    <ellipse cx="11" rx="59" ry="89" fill="url(#leather)"/>
+    <ellipse cx="1" rx="59" ry="89" fill="url(#shell)" stroke="#131313" stroke-width="1.5"/>
+    <ellipse cx="-11" rx="57" ry="89" fill="url(#shell)" stroke="url(#edge)" stroke-width="3"/>
+  </g>
+  <g id="speaker">
+    <use href="#shells"/>
+    <ellipse cx="-18" rx="55" ry="87" fill="url(#shell)"/>
+    <ellipse cx="-24" rx="44" ry="69" fill="url(#dots)" stroke="#101010" stroke-width="1.5"/>
+    <g transform="translate(-26 0) scale(.85 1)">
+      <circle r="30" fill="#101010" stroke="#d8d8d8" stroke-width="2"/>
+      <path transform="scale(.92) translate(-32 -32)" fill="#fff" fill-rule="evenodd" d="M32 6C26 17 10 22 10 34C10 45 22 49 29 42Q28 50 21 55H43Q36 50 35 42C42 49 54 45 54 34C54 22 38 17 32 6ZM22 39L30 20H34L42 39H37L35.6 35H28.4L27 39ZM30 31H34L32 25Z"/>
+      <path d="M-8 58H8" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+    </g>
+  </g>
+  <g id="earpad">
+    <use href="#shells"/>
+    <ellipse cx="17" rx="59" ry="89" fill="url(#leather)"/>
+    <ellipse cx="22" rx="57" ry="89" fill="url(#ring)" opacity=".67"/>
+    <ellipse cx="21" rx="25" ry="40" fill="#070707"/>
+    <ellipse cx="13" rx="16" ry="35" fill="url(#dots)"/>
+  </g>
+</defs>
+<g transform="translate(-33 -45) scale(1.2)">
+  <path d="M128 266C110 72 305 43 404 175Q443 225 444 284" stroke="#151515" stroke-width="37" fill="none"/>
+  <path d="M132 239C140 80 330 67 400 204Q417 232 427 260" stroke="url(#leather)" stroke-width="31" stroke-linecap="round" fill="none"/>
+  <path d="M123 257C113 62 299 27 416 156Q454 203 454 287L408 290C398 152 283 51 179 140Q136 181 139 256Z" fill="url(#band)"/>
+  <path d="M139 251C134 69 369 57 409 284" stroke="#888" opacity=".52" stroke-width="2" fill="none"/>
+  <use href="#hinge" transform="translate(125 261) rotate(-12)"/>
+  <use href="#hinge" transform="translate(433 288) rotate(-9)"/>
+  <use href="#earpad" transform="translate(165 357) rotate(-12)"/>
+  <use href="#speaker" transform="translate(408 385) rotate(10) scale(-1 1)"/>
+</g>
+</svg>

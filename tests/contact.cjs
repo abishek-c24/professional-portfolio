@@ -1,0 +1,107 @@
+const {chromium}=require('playwright')
+const assert=require('node:assert/strict')
+
+async function check(){
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM,args:['--disable-webgl']})
+  try{
+    const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce',hasTouch:true})
+    const errors=[],requests=[]
+    page.on('pageerror',error=>errors.push(error.message))
+    page.setDefaultTimeout(6000)
+    const preview=new URL('#contact',process.env.PREVIEW||'http://127.0.0.1:4321')
+    // Only the local preview may reach the network, including in new tabs.
+    let reply
+    await page.context().route('**/*',route=>{
+      const url=new URL(route.request().url())
+      if(url.origin===preview.origin)return route.continue()
+      if(url.hostname==='mail.google.com')return route.fulfill({body:'Gmail test'})
+      if(url.hostname==='formsubmit.co'){
+        requests.push(route.request())
+        return reply(route)
+      }
+      return route.abort()
+    })
+    await page.goto(preview.href)
+    const dialog=page.locator('#message-dialog')
+    const trigger=page.locator('#contact .message-button')
+    const mail=page.locator('#contact .mail-link')
+    const address=(await mail.textContent()).trim()
+    const compose=async link=>{
+      const [tab]=await Promise.all([page.waitForEvent('popup'),link.click()])
+      const url=new URL(tab.url())
+      assert.equal(url.origin,'https://mail.google.com')
+      assert.equal(url.searchParams.get('to'),address)
+      assert.equal(url.searchParams.get('view'),'cm')
+      await tab.close()
+      return url.searchParams
+    }
+    await compose(mail)
+    await trigger.press('Enter')
+    const name=dialog.locator('[name=name]')
+    const email=dialog.locator('[name=email]')
+    const message=dialog.locator('textarea')
+    const submit=dialog.locator('button[type=submit]')
+    const status=dialog.locator('[role=status]')
+    const retry=dialog.locator('.message-retry')
+    const focused=el=>el.evaluate(node=>document.activeElement===node)
+    assert.ok(await focused(name))
+    await name.fill('Taylor')
+    await page.keyboard.press('Tab')
+    assert.ok(await focused(email))
+    await email.fill('invalid')
+    await submit.click()
+    assert.ok(await focused(email))
+    await email.fill('test@example.com')
+    await message.fill('   ')
+    await submit.click()
+    assert.ok(await focused(message))
+    assert.equal(requests.length,0)
+    const draft='Portfolio question & availability?\nThank you!'
+    await message.fill(draft)
+    await page.keyboard.press('Escape')
+    assert.ok(await focused(trigger))
+
+    await page.setViewportSize({width:360,height:640})
+    await page.emulateMedia({reducedMotion:'no-preference'})
+    await trigger.tap()
+    assert.equal(await message.inputValue(),draft)
+    assert.ok(await dialog.evaluate(el=>el.scrollWidth===el.clientWidth))
+    reply=route=>route.fulfill({json:{success:'false',message:'Please activate this form'}})
+    await submit.click()
+    await retry.waitFor()
+    assert.match(await status.textContent(),/waiting for Abishek/)
+    assert.equal(requests[0].url(),'https://formsubmit.co/ajax/'+address)
+    assert.equal(requests[0].method(),'POST')
+    assert.match(requests[0].postData(),/test@example.com/)
+    assert.match(requests[0].postData(),/Portfolio question & availability/)
+    assert.equal(await message.inputValue(),draft)
+    const fallback=await compose(retry)
+    assert.ok(fallback.get('body').includes(draft))
+
+    reply=route=>route.fulfill({status:503,json:{success:false}})
+    await submit.click()
+    await dialog.getByText(/couldn’t confirm/).waitFor()
+    assert.equal(await message.inputValue(),draft)
+    assert.ok(await message.isEditable())
+
+    let finish
+    reply=route=>new Promise(resolve=>{
+      finish=()=>resolve(route.fulfill({json:{success:'true',message:'Form submitted successfully.'}}))
+    })
+    await Promise.all([page.waitForRequest('https://formsubmit.co/**'),submit.click()])
+    assert.ok(await submit.isDisabled())
+    assert.equal(await message.isEditable(),false)
+    await dialog.locator('form').evaluate(form=>form.requestSubmit())
+    finish()
+    await dialog.locator('form').waitFor({state:'hidden'})
+    assert.match(await status.textContent(),/submitted/)
+    assert.equal(requests.length,3)
+    await dialog.locator('.message-close').tap()
+    await trigger.tap()
+    assert.equal(await message.inputValue(),'')
+    assert.equal(await status.textContent(),'')
+    assert.deepEqual(errors,[])
+    console.log('Gmail compose, validation, keyboard, mobile, retry, duplicate prevention and success passed')
+  }finally{await browser.close()}
+}
+check().catch(error=>{console.error(error);process.exitCode=1})
