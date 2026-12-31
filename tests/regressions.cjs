@@ -86,8 +86,8 @@ async function run(){
     await page.unrouteAll({behavior:'wait'})
     await page.route('**/*',route=>{
       const url=new URL(route.request().url())
+      if(url.origin===new URL(base).origin&&url.pathname==='/api/contact')return handler(route)
       if(url.origin===new URL(base).origin)return route.continue()
-      if(url.hostname==='formbase.dev')return handler(route)
       return route.abort()
     })
     const trigger=page.locator('#contact .message-button')
@@ -112,9 +112,9 @@ async function run(){
 
     let resolveInFlight
     handler=route=>new Promise(resolve=>{
-      resolveInFlight=()=>resolve(route.fulfill({json:{message:'ok',data:{email:'alex@example.com'}}}))
+      resolveInFlight=()=>resolve(route.fulfill({json:{ok:true,message:'Submission successful'}}))
     })
-    await Promise.all([page.waitForRequest('https://formbase.dev/**'),submit.click()])
+    await Promise.all([page.waitForRequest('**/api/contact'),submit.click()])
     await page.keyboard.press('Escape')
     await dialog.waitFor({state:'hidden'})
     resolveInFlight()

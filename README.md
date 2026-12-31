@@ -61,7 +61,7 @@ node tests/evolution.cjs
 node tests/contact.cjs
 ```
 
-The suite covers six viewport widths from 320 to 1920 pixels, keyboard and touch input, reduced motion, WebGL fallback and automated accessibility checks with axe. Contact tests mock delivery through Formbase.
+The suite covers six viewport widths from 320 to 1920 pixels, keyboard and touch input, reduced motion, WebGL fallback, automated accessibility checks with axe, and unit checks for the `/api/contact` proxy function. Contact tests mock delivery through `/api/contact`.
 
 <details>
 <summary>Capture screenshots and a silent walkthrough</summary>
@@ -80,4 +80,4 @@ The walkthrough is saved as `Abishek-Focus-Walkthrough.mp4`.
 
 ## Deployment
 
-Cloudflare Pages builds the `main` branch with `npm run build` and publishes only `dist/`. The public résumé is hosted separately on GitHub Pages.
+Cloudflare Pages builds the `main` branch with `npm run build` and publishes only `dist/`, with `functions/api/contact.js` proxying contact submissions to Formbase using the `FORMBASE_FORM_ID` secret environment variable. The public résumé is hosted separately on GitHub Pages.

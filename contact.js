@@ -103,19 +103,17 @@ export function initContact(){
     const activeRun=++runId
     try{
       const response=await fetch(form.action,{
-        method:'POST',body:JSON.stringify(payload),headers:{'Content-Type':'application/json'},redirect:'manual',signal:controller.signal
+        method:'POST',body:JSON.stringify(payload),headers:{'Content-Type':'application/json'},signal:controller.signal
       })
-      if(response.type!=='opaqueredirect'){
-        if(response.status===429){
-          console.warn('Contact form rate-limited (HTTP 429)')
-          if(dialog.open&&activeRun===runId)offerGmail('Too many requests right now. Please try again shortly or send your draft through Gmail.')
-          return
-        }
-        const isJson=/application\/json/i.test(response.headers.get('content-type')||'')
-        const result=isJson?await response.json():null
-        if(!response.ok||!result||[false,'false'].includes(result.success)||result.ok===false||Boolean(result.error)){
-          throw new Error(`Submission unconfirmed (HTTP ${response.status})`)
-        }
+      if(response.status===429){
+        console.warn('Contact form rate-limited (HTTP 429)')
+        if(dialog.open&&activeRun===runId)offerGmail('Too many requests right now. Please try again shortly or send your draft through Gmail.')
+        return
+      }
+      const isJson=/application\/json/i.test(response.headers.get('content-type')||'')
+      const result=isJson?await response.json():null
+      if(!response.ok||!result||result.ok!==true){
+        throw new Error(`Submission unconfirmed (HTTP ${response.status})`)
       }
       form.reset()
       if(dialog.open&&activeRun===runId){

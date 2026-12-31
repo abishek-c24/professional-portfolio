@@ -13,12 +13,12 @@ async function check(){
     let reply
     await page.context().route('**/*',route=>{
       const url=new URL(route.request().url())
-      if(url.origin===preview.origin)return route.continue()
-      if(url.hostname==='mail.google.com')return route.fulfill({body:'Gmail test'})
-      if(url.hostname==='formbase.dev'){
+      if(url.origin===preview.origin&&url.pathname==='/api/contact'){
         requests.push(route.request())
         return reply(route)
       }
+      if(url.origin===preview.origin)return route.continue()
+      if(url.hostname==='mail.google.com')return route.fulfill({body:'Gmail test'})
       return route.abort()
     })
     await page.goto(preview.href)
@@ -66,11 +66,11 @@ async function check(){
     await trigger.tap()
     assert.equal(await message.inputValue(),draft)
     assert.ok(await dialog.evaluate(el=>el.scrollWidth===el.clientWidth))
-    reply=route=>route.fulfill({status:400,json:{error:'Validation failed'}})
+    reply=route=>route.fulfill({status:400,json:{error:'invalid_message'}})
     await submit.click()
     await retry.waitFor()
     assert.match(await status.textContent(),/couldn’t confirm/)
-    assert.equal(requests[0].url(),'https://formbase.dev/s/PB5NvCsmTjpbV0v')
+    assert.equal(requests[0].url(),new URL('/api/contact',preview.origin).href)
     assert.equal(requests[0].method(),'POST')
     assert.match(requests[0].headers()['content-type']||'',/application\/json/i)
     const sent=JSON.parse(requests[0].postData())
@@ -81,7 +81,7 @@ async function check(){
     const fallback=await compose(retry)
     assert.ok(fallback.get('body').includes(draft))
 
-    reply=route=>route.fulfill({status:503,json:{error:'Unavailable'}})
+    reply=route=>route.fulfill({status:502,json:{error:'upstream_error'}})
     await submit.click()
     await dialog.getByText(/couldn’t confirm/).waitFor()
     assert.equal(await message.inputValue(),draft)
@@ -89,9 +89,9 @@ async function check(){
 
     let finish
     reply=route=>new Promise(resolve=>{
-      finish=()=>resolve(route.fulfill({json:{message:'Form submitted successfully.',data:{email:'test@example.com'}}}))
+      finish=()=>resolve(route.fulfill({json:{ok:true,message:'Submission successful'}}))
     })
-    await Promise.all([page.waitForRequest('https://formbase.dev/**'),submit.click()])
+    await Promise.all([page.waitForRequest('**/api/contact'),submit.click()])
     assert.ok(await submit.isDisabled())
     assert.equal(await message.isEditable(),false)
     await dialog.locator('form').evaluate(form=>form.requestSubmit())

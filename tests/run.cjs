@@ -5,7 +5,7 @@ const path=require('node:path')
 
 const root=path.resolve(__dirname,'..')
 const url='http://127.0.0.1:4321/'
-const suites=['redesign.cjs','dashboard.cjs','interactions.cjs','evolution.cjs','contact.cjs','regressions.cjs']
+const suites=['contact-function.cjs','redesign.cjs','dashboard.cjs','interactions.cjs','evolution.cjs','contact.cjs','regressions.cjs']
 
 function waitReady(timeoutMs=10000){
   const start=Date.now()
