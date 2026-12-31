@@ -55,7 +55,7 @@ node tests/evolution.cjs
 node tests/contact.cjs
 ```
 
-The suite covers six viewport widths from 320 to 1920 pixels, keyboard and touch input, reduced motion, WebGL fallback and automated accessibility checks with axe. Contact tests mock delivery through FormSubmit.
+The suite covers six viewport widths from 320 to 1920 pixels, keyboard and touch input, reduced motion, WebGL fallback and automated accessibility checks with axe. Contact tests mock delivery through Formbase.
 
 <details>
 <summary>Capture screenshots and a silent walkthrough</summary>

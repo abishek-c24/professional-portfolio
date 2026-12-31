@@ -59,9 +59,20 @@ export function initContact(){
       return
     }
 
-    const data=new FormData(form)
+    if(form.elements._honey?.value){
+      form.reset()
+      form.hidden=true
+      status.textContent='Thanks for getting in touch. Your message was submitted.'
+      if(dialog.open)close.focus()
+      return
+    }
+    const payload={
+      name:name.value.trim(),
+      email:email.value.trim(),
+      message:message.value.trim(),
+      _subject:form.elements._subject?.value||'New message from your portfolio'
+    }
     for(const field of [name,email,message]){
-      data.set(field.name,field.value.trim())
       field.readOnly=true
     }
     submit.disabled=true
@@ -72,14 +83,15 @@ export function initContact(){
     const timeout=setTimeout(()=>controller.abort(),15000)
     try{
       const response=await fetch(form.action,{
-        method:'POST',body:data,headers:{Accept:'application/json'},signal:controller.signal
+        method:'POST',body:JSON.stringify(payload),headers:{'Content-Type':'application/json'},signal:controller.signal
       })
-      const result=await response.json()
-      if(/activat|confirm your email/i.test(result.message)){
-        offerGmail('Email delivery is waiting for Abishek’s confirmation. You can also send this draft through Gmail.')
+      if(response.status===429){
+        offerGmail('Too many requests right now. Please try again shortly or send your draft through Gmail.')
         return
       }
-      if(!response.ok || ![true,'true'].includes(result.success)){
+      const isJson=/application\/json/i.test(response.headers.get('content-type')||'')
+      const result=isJson?await response.json():null
+      if(!response.ok||!result||[false,'false'].includes(result.success)||result.ok===false||Boolean(result.error)){
         throw new Error('Submission unconfirmed')
       }
       form.reset()
