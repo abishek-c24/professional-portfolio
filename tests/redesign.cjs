@@ -305,7 +305,7 @@ async function check(browser,width,height,reducedMotion){
   await snap('Contact')
   await jump('contact',-1500)
   await snap('Finale')
-  assert.equal(await get('.last-links a[href".pdf"]').getAttribute('href'),'https://abishek-c24.github.io/doom-welcomes/assets/resume.pdf')
+  assert.equal(await get('.last-links a[href$=".pdf"]').getAttribute('href'),'https://abishek-c24.github.io/doom-welcomes/assets/resume.pdf')
   await click('#motion-toggle')
   assert.equal(await get('html.still').count(),reducedMotion==='reduce'?0:1)
   await page.evaluate(()=>Promise.allSettled(document.getAnimations().filter(a=>a.effect?.getComputedTiming().endTime<2000).map(a=>a.finished)))
