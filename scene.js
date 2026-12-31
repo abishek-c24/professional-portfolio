@@ -276,7 +276,7 @@ function contact(){
     trigger.parentNode.querySelector('small').textContent=zone?.value||''
     if(!menu.hidden)optionNodes.forEach((li,idx)=>{li.querySelector('time').textContent=cityClocks[idx].format(now)})
   }
-  let menuAnim,typeBuf='',typeTimer
+  let menuAnim,typeBuf='',typeTimer,openScrollY=0
   const positionMenu=()=>{
     const r=trigger.parentNode.getBoundingClientRect()
     const w=Math.max(menu.offsetWidth,244)
@@ -312,6 +312,7 @@ function contact(){
   const openMenu=(focusIdx)=>{
     const now=new Date()
     optionNodes.forEach((li,idx)=>{li.querySelector('time').textContent=cityClocks[idx].format(now)})
+    openScrollY=window.scrollY
     menu.hidden=false
     trigger.setAttribute('aria-expanded','true')
     positionMenu()
@@ -352,7 +353,12 @@ function contact(){
   document.addEventListener('pointerdown',e=>{
     if(!menu.hidden&&!menu.contains(e.target)&&!trigger.contains(e.target))closeMenu(false)
   })
-  window.addEventListener('scroll',e=>{if(!menu.hidden&&!menu.contains(e.target))closeMenu(false)},{passive:true,capture:true})
+  window.addEventListener('scroll',e=>{
+    if(menu.hidden||menu.contains(e.target))return
+    const r=trigger.parentNode.getBoundingClientRect()
+    if(Math.abs(window.scrollY-openScrollY)>120||r.bottom<0||r.top>window.innerHeight)closeMenu(false)
+    else positionMenu()
+  },{passive:true,capture:true})
   window.addEventListener('resize',()=>{if(!menu.hidden)positionMenu()},{passive:true})
   window.addEventListener('motionchange',()=>{if(document.documentElement.classList.contains('still'))menuAnim?.finish()})
   let clockTimer
