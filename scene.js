@@ -224,10 +224,39 @@ function contact(){
       },1900)
     }
   }
-  const city=$('.zones select')
-  for(const [name,id] of [['Your time',''],['Singapore','Asia/Singapore'],['Tokyo','Asia/Tokyo'],['Dubai','Asia/Dubai'],['London','Europe/London'],['New York','America/New_York'],['San Francisco','America/Los_Angeles']])city.add(new Option(name,id))
+  const zoneOptions=[['Your time',''],['Singapore','Asia/Singapore'],['Tokyo','Asia/Tokyo'],['Dubai','Asia/Dubai'],['London','Europe/London'],['New York','America/New_York'],['San Francisco','America/Los_Angeles']]
   const clock=timeZone=>new Intl.DateTimeFormat('en-GB',{timeZone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
-  const clocks=[clock('Asia/Kolkata'),clock()]
+  const cityClocks=zoneOptions.map(([,id])=>clock(id||undefined))
+  let activeZone=''
+  const oldSelect=$('.zones select')
+  const trigger=document.createElement('button')
+  trigger.type='button'
+  trigger.className='zone-trigger'
+  trigger.setAttribute('aria-haspopup','listbox')
+  trigger.setAttribute('aria-expanded','false')
+  trigger.setAttribute('aria-controls','zone-menu')
+  trigger.setAttribute('aria-label','Your time — compare time with Chennai')
+  trigger.innerHTML='<span>Your time</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>'
+  oldSelect.replaceWith(trigger)
+  const menu=document.createElement('ul')
+  menu.id='zone-menu'
+  menu.className='zone-menu'
+  menu.setAttribute('role','listbox')
+  menu.setAttribute('aria-label','Compare time with Chennai')
+  menu.hidden=true
+  const optionNodes=zoneOptions.map(([label,id],idx)=>{
+    const li=document.createElement('li')
+    li.id='zone-opt-'+idx
+    li.setAttribute('role','option')
+    li.setAttribute('data-zone',id)
+    li.setAttribute('aria-selected',String(id===activeZone))
+    li.tabIndex=-1
+    li.innerHTML=`<span>${label}</span><time></time><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5"/></svg>`
+    menu.append(li)
+    return li
+  })
+  document.body.append(menu)
+  const clocks=[clock('Asia/Kolkata'),cityClocks[0]]
   const times=[...document.querySelectorAll('.zones time')]
   for(const time of times)time.insertAdjacentHTML('afterend','<div class="daytrack" aria-hidden="true"><i></i></div>')
   const tick=()=>{
@@ -243,9 +272,89 @@ function contact(){
       el.textContent=value
       el.dateTime=value
     })
-    const zone=new Intl.DateTimeFormat('en-US',{timeZone:city.value||undefined,timeZoneName:'shortOffset'}).formatToParts(now).find(p=>p.type==='timeZoneName')
-    city.parentNode.querySelector('small').textContent=zone?.value||''
+    const zone=new Intl.DateTimeFormat('en-US',{timeZone:activeZone||undefined,timeZoneName:'shortOffset'}).formatToParts(now).find(p=>p.type==='timeZoneName')
+    trigger.parentNode.querySelector('small').textContent=zone?.value||''
+    if(!menu.hidden)optionNodes.forEach((li,idx)=>{li.querySelector('time').textContent=cityClocks[idx].format(now)})
   }
+  let menuAnim,typeBuf='',typeTimer
+  const positionMenu=()=>{
+    const r=trigger.parentNode.getBoundingClientRect()
+    const w=Math.max(menu.offsetWidth,244)
+    const h=menu.offsetHeight
+    const pad=12,gap=14
+    const below=window.innerHeight-r.bottom-pad-gap
+    const above=r.top-pad-gap
+    const openAbove=below<h&&above>below
+    const preferred=r.right>window.innerWidth*.5?r.right-w:r.left
+    const left=Math.min(Math.max(pad,preferred),window.innerWidth-w-pad)
+    const top=openAbove?Math.max(pad,r.top-h-gap):Math.min(window.innerHeight-h-pad,r.bottom+gap)
+    menu.style.left=left+'px'
+    menu.style.top=top+'px'
+    menu.classList.toggle('above',openAbove)
+  }
+  const closeMenu=(restoreFocus=false)=>{
+    if(menu.hidden)return
+    menuAnim?.cancel()
+    menu.hidden=true
+    trigger.setAttribute('aria-expanded','false')
+    if(restoreFocus)trigger.focus({preventScroll:true})
+  }
+  const selectZone=(idx)=>{
+    const [label,id]=zoneOptions[idx]
+    activeZone=id
+    trigger.firstChild.textContent=label
+    trigger.setAttribute('aria-label',`${label} — compare time with Chennai`)
+    optionNodes.forEach((li,i)=>li.setAttribute('aria-selected',String(i===idx)))
+    clocks[1]=cityClocks[idx]
+    tick()
+    closeMenu(true)
+  }
+  const openMenu=(focusIdx)=>{
+    const now=new Date()
+    optionNodes.forEach((li,idx)=>{li.querySelector('time').textContent=cityClocks[idx].format(now)})
+    menu.hidden=false
+    trigger.setAttribute('aria-expanded','true')
+    positionMenu()
+    const idx=focusIdx??Math.max(0,zoneOptions.findIndex(([,id])=>id===activeZone))
+    optionNodes[idx].focus({preventScroll:true})
+    menuAnim?.cancel()
+    if(!document.documentElement.classList.contains('still')){
+      const dy=menu.classList.contains('above')?8:-8
+      menuAnim=menu.animate([{opacity:0,transform:`translateY(${dy}px) scale(.96)`},{opacity:1,transform:'none'}],{duration:180,easing:'cubic-bezier(.16,.84,.33,1)'})
+    }
+  }
+  trigger.addEventListener('click',()=>menu.hidden?openMenu():closeMenu(true))
+  trigger.addEventListener('keydown',e=>{
+    if(e.key==='ArrowDown'){e.preventDefault();openMenu(0)}
+    else if(e.key==='ArrowUp'){e.preventDefault();openMenu(zoneOptions.length-1)}
+  })
+  menu.addEventListener('click',e=>{
+    const li=e.target.closest('li[role=option]')
+    if(li)selectZone(optionNodes.indexOf(li))
+  })
+  menu.addEventListener('keydown',e=>{
+    const cur=optionNodes.indexOf(document.activeElement)
+    if(e.key==='Escape'){e.preventDefault();closeMenu(true)}
+    else if(e.key==='Tab'){closeMenu(false)}
+    else if(e.key==='ArrowDown'){e.preventDefault();optionNodes[(cur+1)%optionNodes.length].focus()}
+    else if(e.key==='ArrowUp'){e.preventDefault();optionNodes[(cur-1+optionNodes.length)%optionNodes.length].focus()}
+    else if(e.key==='Home'){e.preventDefault();optionNodes[0].focus()}
+    else if(e.key==='End'){e.preventDefault();optionNodes[optionNodes.length-1].focus()}
+    else if(e.key==='Enter'||e.key===' '){e.preventDefault();if(cur>=0)selectZone(cur)}
+    else if(e.key.length===1&&/[a-z0-9 ]/i.test(e.key)){
+      clearTimeout(typeTimer)
+      typeBuf+=e.key.toLowerCase()
+      const hit=zoneOptions.findIndex(([l])=>l.toLowerCase().startsWith(typeBuf))
+      if(hit>=0)optionNodes[hit].focus()
+      typeTimer=setTimeout(()=>{typeBuf=''},500)
+    }
+  })
+  document.addEventListener('pointerdown',e=>{
+    if(!menu.hidden&&!menu.contains(e.target)&&!trigger.contains(e.target))closeMenu(false)
+  })
+  window.addEventListener('scroll',e=>{if(!menu.hidden&&!menu.contains(e.target))closeMenu(false)},{passive:true,capture:true})
+  window.addEventListener('resize',()=>{if(!menu.hidden)positionMenu()},{passive:true})
+  window.addEventListener('motionchange',()=>{if(document.documentElement.classList.contains('still'))menuAnim?.finish()})
   let clockTimer
   function syncClock(){
     clearInterval(clockTimer)
@@ -254,7 +363,6 @@ function contact(){
     tick()
     clockTimer=setInterval(tick,10000)
   }
-  city.onchange=()=>{clocks[1]=clock(city.value||undefined);tick()}
   document.addEventListener('visibilitychange',syncClock)
   syncClock()
   const word=$('.wordmark')
